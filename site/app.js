@@ -36,62 +36,6 @@ const loadingBox = L.DomUtil.create('div', 'map-loading', map.getContainer());
 loadingBox.setAttribute('role', 'status');
 loadingBox.innerHTML = '<span class="spinner" aria-hidden="true"></span>Loading bike lanes…';
 
-// ---------- Information tabs ----------
-// Each tab opens its block of text; clicking the open tab again closes it. Only one is open at a time.
-const tabs = document.querySelectorAll('.tab');
-tabs.forEach(function (tab) {
-  tab.addEventListener('click', function () {
-    const opening = tab.getAttribute('aria-expanded') !== 'true';
-    tabs.forEach(function (other) {
-      other.setAttribute('aria-expanded', 'false');
-      document.getElementById(other.getAttribute('aria-controls')).hidden = true;
-    });
-    if (opening) {
-      tab.setAttribute('aria-expanded', 'true');
-      document.getElementById(tab.getAttribute('aria-controls')).hidden = false;
-    }
-    // The map gets shorter or taller when a panel opens or closes, so tell Leaflet its new size
-    map.invalidateSize();
-  });
-});
-
-// Phones: the four tabs fold into one "ⓘ Info" button that opens them as a small menu.
-// (On a computer, CSS hides the button and shows the tabs as before.)
-const infoToggle = document.getElementById('info-toggle');
-const titleRow = infoToggle.closest('.title-row');
-function setInfoMenu(open) {
-  titleRow.classList.toggle('info-open', open);
-  infoToggle.setAttribute('aria-expanded', String(open));
-}
-infoToggle.addEventListener('click', function () {
-  setInfoMenu(!titleRow.classList.contains('info-open'));
-});
-// Choosing a topic closes the menu; its block of text opens below as before
-tabs.forEach(function (tab) {
-  tab.addEventListener('click', function () { setInfoMenu(false); });
-});
-// A tap anywhere outside the title row closes it too
-document.addEventListener('click', function (event) {
-  if (!titleRow.contains(event.target)) setInfoMenu(false);
-});
-
-// Esc closes the open tab and puts the keyboard focus back on its button.
-// An Esc already used elsewhere (e.g. to close a suggestion list) is left alone.
-document.addEventListener('keydown', function (event) {
-  if (event.key !== 'Escape' || event.defaultPrevented) return;
-  // Phones: an open Info menu closes first, with the focus back on its button
-  if (titleRow.classList.contains('info-open')) {
-    setInfoMenu(false);
-    infoToggle.focus();
-    return;
-  }
-  const open = document.querySelector('.tab[aria-expanded="true"]');
-  if (open) {
-    open.click();   // clicking the open tab closes it
-    open.focus();
-  }
-});
-
 // ---------- Locate me ----------
 // A rough box around the island of Montreal, used to keep address results on the island
 const ISLAND = { west: -73.98, south: 45.40, east: -73.47, north: 45.71 };
@@ -589,8 +533,8 @@ function showRoutes(start, end, routes) {
       const problems = scores[selected].problems;
       // Notes are typed by readers: show them as text (textContent), never as HTML
       note.textContent = problems.length === 0
-        ? 'No problems reported by readers within 50 m of this route.'
-        : 'Reported by readers within 50 m of this route: ' +
+        ? 'No problems reported by cyclists within 50 m of this route.'
+        : 'Reported by cyclists within 50 m of this route: ' +
           problems.map(function (p) { return p.note || '(no note)'; }).join('; ') + '.';
     }
     routeResult.append(note);

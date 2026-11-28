@@ -85,6 +85,9 @@
     .steps li { margin-bottom: 6px; }
 
     .fine { font-size: 0.9rem; color: var(--muted); }
+    .sources { margin: 0; padding-left: 1.2em; }
+    .sources li { margin-bottom: 10px; }
+    .sources li:last-child { margin-bottom: 0; }
     footer { margin-top: 36px; text-align: center; }
 
     @media (max-width: 760px) {
@@ -179,6 +182,56 @@
         Built for GEOG 464 at Concordia University, Fall 2026.
         <a href="https://github.com/destinbb/GEOG464">Code and data on GitHub</a>.
       </p>
+    </div>
+
+    <h2 id="data-sources">Data sources</h2>
+    <div class="panel fine">
+      <ul class="sources">
+        <li>
+          Bike network: <a href="https://www.donneesquebec.ca/recherche/dataset/vmtl-pistes-cyclables">Réseau cyclable</a>,
+          City of Montréal, licensed under <a href="https://www.donneesquebec.ca/licence/#cc-by">CC BY 4.0</a>.
+          Accessed October 1, 2026. I kept every route on the island of Montréal (the City of Montréal's boroughs and the
+          linked municipalities), removed records with missing geometry or required fields, and renamed the property keys
+          in English; the values themselves are unchanged.
+        </li>
+        <li>
+          Pavement: <a href="https://donnees.montreal.ca/dataset/condition-chaussees-reseau-routier">Indicateurs de condition des chaussées du réseau routier</a>,
+          City of Montréal, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+          Accessed October 23, 2026. Each street's pavement condition, score and survey date is joined to the bike network
+          by street segment (ID_TRC); the pavement layer shows only the bike routes that matched a survey record.
+        </li>
+        <li>
+          Bike collisions: <a href="https://donnees.montreal.ca/dataset/collisions-routieres">Collisions routières</a>,
+          City of Montréal (police collision reports from the SAAQ), licensed under
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Accessed November 28, 2026.
+          The file covers 2012 to 2021; the map shows the 3,687 collisions from 2017 to 2021 where a bike was involved
+          and the location is accurate.
+        </li>
+        <li>
+          Slope: <a href="https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b">High Resolution Digital Elevation Model Mosaic (HRDEM)</a>,
+          Natural Resources Canada, licensed under the
+          <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.
+          Accessed November 28, 2026. Bare-ground heights from lidar, read for Montréal only and averaged to 10 m (lanes)
+          and 40 m (route climbing).
+        </li>
+        <li>
+          Bike repair stations: <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a>,
+          licensed under the Open Database License (ODbL). Downloaded with Overpass Turbo
+          (<code>amenity=bicycle_repair_station</code> within Montréal). Accessed November 2, 2026.
+        </li>
+        <li>
+          Route planning: address suggestions from <a href="https://photon.komoot.io">Photon</a>, addresses from
+          <a href="https://nominatim.org">Nominatim</a> and bike routes from the
+          <a href="https://routing.openstreetmap.de/about.html">FOSSGIS OSRM bike routing server</a>, all using
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data.
+        </li>
+        <li>
+          Basemap: <a href="https://www.arcgis.com/home/item.html?id=30e5fe3149c34df1ba922e6f5bbf808f">World Topographic Map</a>,
+          tiles &copy; Esri. Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase,
+          IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), &copy; OpenStreetMap contributors,
+          and the GIS User Community.
+        </li>
+      </ul>
     </div>
 
     <footer><a class="cta" href="map.html">Open the map →</a></footer>

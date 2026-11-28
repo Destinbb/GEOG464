@@ -4,11 +4,11 @@
 
 ## The five sentences
 
-1. **Problem:** People commuting by bike in Montréal may not know what cycling infrastructure is available across the city, making it harder to understand the potential route options.
-2. **Audience:** This map is for cyclists in Montreal who want to explore the city's bicycle network by area and facility type.
-3. **Core action:** Toggle the protected and not-identified as protected layers, then click a segment to inspect its type, area, protection status, year-round status, and recorded length. Locate yourself on the map or plan a route from A to B
-4. **Boundary:** 
-5. **Data:** The map uses Montreal Open Data's continuously updated "Réseau cyclable" GeoJSON, read and narrowed in the project notebook to records on the island of Montreal with usable line geometry and required descriptive fields. :https://www.donneesquebec.ca/recherche/dataset/vmtl-pistes-cyclables/resource/0dc6612a-be66-406b-b2d9-59c9e1c65ebf. City of Montréal, licensed under CC BY 4.0, accessed October 1, 2026. The notebook rounds coordinates to 5 decimal places (about 1 m) and writes compact JSON, which brought the cleaned file from 5.44 MB to 3.60 MB (under the 5 MB guide) and the pavement file from 3.43 MB to 2.58 MB, so the map loads faster on a phone. Rounding did not change the feature counts. Since widening the data to every route on the island of Montreal, the cleaned file has 9,483 bike segments (4.19 MB) and the pavement file has 5,248 (2.58 MB).
+1. **Problem:** People who are new to cycling in Montréal, or new to the city, don't know which routes keep them away from cars, stay open in winter or are hilly, which makes planning a comfortable trip hard.
+2. **Audience:** Cyclists in Montréal who are new to biking or to the city and want calmer routes.
+3. **Core action:** Type a start and an end (or use My location), compare up to two routes by time, climbing, share separated from cars, pavement and collisions, and pick one; click any lane to see its comfort level, winter status and slope.
+4. **Boundary:** The map scores routes suggested by an outside router (it cannot create a more protected route), covers the island of Montréal only, and does not give turn-by-turn directions or live conditions; collisions stop at 2021, pavement is from 2024, and slopes on bridges are not measured.
+5. **Data:** City of Montréal bike network, pavement survey and collisions (CC BY 4.0); Natural Resources Canada lidar heights (Open Government Licence – Canada); OpenStreetMap repair stations (ODbL); routes and addresses from OpenStreetMap services (OSRM, Nominatim, Photon); Esri basemap. Details are in the data receipts below.
 6. ## A3 data: 
 The pavement layer uses ([Indicateurs de condition des chaussées du réseau routier]), published by the City of Montréal ([https://donnees.montreal.ca/dataset/condition-chaussees-reseau-routier#additional-info]), licensed under Creative Commons Attribution 4.0 International. Accessed October 23, 2026. I joined the pavement PCI condition category, score and survey date to bike-network GeoJSON using ID_TRC, and only included matched records in the pavement overlay (5,248 street segments). These ratings describe surveyed street segments but may not represent the bike-lane surface itself.
 
@@ -70,6 +70,23 @@ Changed McGill location to downtown, as prior searches brought you to the West I
 I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and the decision that missing data is never shown as a score, test 3's example (Île-des-Sœurs), and checking each result on the map. I also decied to add a locate me feature and A to B route planning. I decided to restructure the page layout to show less information and put the locate me and A to B planning at the top of the site. 
 
 
+
+### A4 AI disclosure (process)
+**Tool:** Claude Code (Claude Opus 5.5), in VS Code, in the blue lane.
+
+**What I asked for:** help to plan and build each step of my A4 feature (routes scored with my own data) and the changes from my heuristic review: a landing page, comfort levels, small usability fixes, less clutter, bike collision and slope data, and a phone layout. I asked it to explain where every change went and how to test it, and to confirm with me before each step.
+
+**What came back:** a plan for each phase, the code and notebook cells, test cases for my README, and checks it ran itself (counting the data separately in Python, and opening the map in a hidden browser at computer and phone size).
+
+**What I accepted, changed or rejected:**
+- I accepted scoring routes with my own data, the comfort levels and the year-round filter.
+- I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options.
+- I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs from the map page, since the landing page has that information.
+- I chose option B for slope (a height grid so every route shows its climb), "Report or suggest" and "cyclists" as wording, and asked for shorter README notes.
+
+**How my tests checked it:** I wrote the tests in this README and committed them before each step's code. Testing caught real problems: the address suggestions showed nothing in an English browser (Photon answers in the browser's language); a flat canal trip showed 11 m of climbing from tiny height errors (fixed with a 2 m threshold); bridges gave false slopes (fixed by not measuring lanes under 50 m); and the collision data stops in 2021 despite its "updated 2026" label.
+
+**What stayed mine:** the audience and the question the map answers, the order of the work, every design choice above, choosing the data, and running and recording the tests.
 
 # A3 feature: Pavement Condition Index
 For A3 I added the Pavement Condition Index so my reader can see the road condition of each potential bike route. 
@@ -349,7 +366,7 @@ Adds how steep each bike lane is, a "Steep sections" layer, and the climb on eac
 | 5.4 | Open Data sources and How to use | NRCan is credited; bridges note shown. | |
 
 ## Phase 6: phone layout
-Made the map usable on a phone (it was pushed off the screen) and removed the neighbourhood search, since testers preferred address search (Part 3).
+Made the map usable on a phone (it was pushed off the screen) and removed the neighbourhood search, since testers preferred address search (Part 3). Later also removed the map page's info tabs: the landing page now has the guide and full data sources, and the AI disclosure is in this README (tests that mention the tabs describe them as they were).
 
 ![Before: the map on a phone](images/phase6-before-phone.png)
 
