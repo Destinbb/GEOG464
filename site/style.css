@@ -651,6 +651,45 @@ a {
     bottom: 90px;
   }
 
+  /* "Report or suggest": just its triangle icon on phones; the words stay for screen readers.
+     memory.js sets the panel's padding and the button's width on the elements themselves,
+     so these few lines need !important to change them. */
+  .memory-panel {
+    padding: 4px !important;
+  }
+
+  .memory-panel [data-m="toggle"] {
+    width: 40px !important;
+  }
+
+  .memory-panel .memory-toggle-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Its status line ("Shared: 3 points") only shows while the panel is open */
+  .memory-panel:has([data-m="body"][hidden]) .memory-status {
+    display: none;
+  }
+
+  /* Map credits: one line ending in "…"; tapping shows them in full (see app.js) */
+  .leaflet-control-attribution {
+    max-width: calc(100vw - 48px);
+    overflow: hidden;
+    font-size: 10px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .leaflet-control-attribution.expanded {
+    white-space: normal;
+  }
+
   #route-form input {
     font-size: 16px; /* stops iPhone Safari zooming in when the box is tapped */
   }
@@ -707,6 +746,23 @@ a {
   padding: 6px;
   text-align: left;
   cursor: pointer;
+}
+
+/* "Details" under each route button: the full scores, one per line */
+.route-details {
+  margin: 2px 0 0 6px;
+  font-size: 13px;
+}
+
+.route-details summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.route-details ul {
+  margin: 4px 0 6px;
+  padding-left: 18px;
 }
 
 /* "Show pavement" under Reset view, matching that button's look; filled dark blue while the layer is on */

@@ -19,6 +19,13 @@ map.attributionControl.addAttribution(
   'Routing: <a href="https://routing.openstreetmap.de/about.html">FOSSGIS OSRM</a>, ' +
   'addresses: <a href="https://nominatim.org">Nominatim</a>'
 );
+// Phones: CSS shows the credits on one line ending in "…"; tapping them shows them in full
+// (tapping one of their links still follows the link). The full credits are also in the Data sources tab.
+const mapCredits = map.attributionControl.getContainer();
+mapCredits.title = 'Tap to see all map credits';
+mapCredits.addEventListener('click', function (event) {
+  if (onPhone() && !event.target.closest('a')) mapCredits.classList.toggle('expanded');
+});
 
 const isPhone = window.innerWidth <= 800;
 
@@ -520,36 +527,59 @@ function showRoutes(start, end, routes) {
       const labels = [];
       if (routes.length > 1 && i === fastest) labels.push('fastest');
       if (routes.length > 1 && scored && i === mostSeparated) labels.push('most separated');
-      let text = 'Route ' + (i + 1) + (labels.length ? ' (' + labels.join(', ') + ')' : '') + ': ' +
-        (route.distance / 1000).toFixed(1) + ' km, about ' + Math.max(1, Math.round(route.duration / 60)) + ' min';
-      // Climbing comes right after the time: it is what a new cyclist notices first
-      if (scored && scores[i].climb) {
-        text += ', ↑ ' + Math.round(scores[i].climb.climb) + ' m of climbing (steepest ' +
-          Math.round(scores[i].climb.steepest) + '%)';
-      }
+      // The button: one short line with what a reader compares first (distance, time, climb, % separated)
+      const summary = ['Route ' + (i + 1) + (labels.length ? ' (' + labels.join(', ') + ')' : ''),
+        (route.distance / 1000).toFixed(1) + ' km',
+        Math.max(1, Math.round(route.duration / 60)) + ' min'];
+      if (scored && scores[i].climb) summary.push('↑ ' + Math.round(scores[i].climb.climb) + ' m');
+      if (scored) summary.push(Math.round(100 * scores[i].separatedShare) + '% separated');
+
+      // "Details": everything else, one fact per line
+      const details = [];
       if (scored) {
         const s = scores[i];
-        text += ', ' + Math.round(100 * s.separatedShare) + '% separated from cars, ' +
-          Math.round(100 * s.paintedShare) + '% on painted lanes, ' +
-          Math.round(100 * s.yearRoundShare) + '% on lanes open year-round, ' +
-          s.poorPavementKm.toFixed(1) + ' km on poor pavement, ' +
-          s.repairStations + ' repair station' + (s.repairStations === 1 ? '' : 's') + ' within 200 m';
+        if (s.climb) details.push('Steepest 100 m: ' + Math.round(s.climb.steepest) + '%');
+        details.push(Math.round(100 * s.separatedShare) + '% separated from cars');
+        details.push(Math.round(100 * s.paintedShare) + '% on painted lanes');
+        details.push(Math.round(100 * s.yearRoundShare) + '% on lanes open year-round');
+        details.push(s.poorPavementKm.toFixed(1) + ' km on poor pavement');
+        details.push(s.repairStations + ' repair station' + (s.repairStations === 1 ? '' : 's') + ' within 200 m');
         // Collisions as a count and per km, so a longer route is not unfairly penalised
         if (s.collisions !== null) {
-          text += ', ' + s.collisions + ' bike collision' + (s.collisions === 1 ? '' : 's') + ' within 25 m (2017–2021), ' +
-            (s.collisions / (route.distance / 1000)).toFixed(1) + ' per km';
+          details.push(s.collisions + ' bike collision' + (s.collisions === 1 ? '' : 's') + ' within 25 m (2017–2021), ' +
+            (s.collisions / (route.distance / 1000)).toFixed(1) + ' per km');
         }
       }
+
+      const option = document.createElement('div');
+      option.className = 'route-option';
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'route-choice';
       button.setAttribute('aria-pressed', String(i === selected));
-      button.textContent = text;
+      button.textContent = summary.join(' · ');
       button.addEventListener('click', function () {
         draw(i);
         if (onPhone()) setSheetCollapsed(true);   // fold the panel so the newly chosen route shows
       });
-      routeResult.append(button);
+      option.append(button);
+
+      // <details> opens and closes by itself, with the keyboard too, and screen readers know it
+      if (details.length) {
+        const more = document.createElement('details');
+        more.className = 'route-details';
+        const toggle = document.createElement('summary');
+        toggle.textContent = 'Details';
+        const list = document.createElement('ul');
+        details.forEach(function (fact) {
+          const li = document.createElement('li');
+          li.textContent = fact;
+          list.append(li);
+        });
+        more.append(toggle, list);
+        option.append(more);
+      }
+      routeResult.append(option);
     });
 
     const note = document.createElement('p');

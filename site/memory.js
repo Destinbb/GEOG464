@@ -82,8 +82,8 @@ function addMemory(map) {
       box.innerHTML =
         '<button type="button" data-m="toggle" aria-expanded="false" aria-controls="memory-panel-body" ' +
           'style="width:100%;min-height:40px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">' +
-          memoryIcon(Object.values(MEMORY.categories)[0], 16) + 'Report or suggest</button>' +
-        '<div data-m="status" role="status" style="margin:6px 0 0">Loading...</div>' +
+          memoryIcon(Object.values(MEMORY.categories)[0], 16) + '<span class="memory-toggle-text">Report or suggest</span></button>' +
+        '<div data-m="status" class="memory-status" role="status" style="margin:6px 0 0">Loading...</div>' +
         '<div id="memory-panel-body" data-m="body" hidden style="margin-top:8px">' +
           '<button type="button" data-m="add" style="width:100%;min-height:40px;font-weight:bold;cursor:pointer">Add a point</button>' +
           '<ul data-m="legend" style="list-style:none;margin:6px 0;padding:0"></ul>' +

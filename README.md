@@ -353,13 +353,15 @@ Made the map usable on a phone (it was pushed off the screen) and removed the ne
 
 ![Before: the map on a phone](images/phase6-before-phone.png)
 
+![After: the map on a phone](images/phase6-after-phone.png)
+
 ### Tests (written before the code)
 | # | What I do | Expected | Result |
 | --- | --- | --- | --- |
-| 6.1 | Open the map on a computer and on a phone | No neighbourhood search box; no console errors; "Year-round routes only" still works. | |
-| 6.2 | Phone: look at the top of the map page, press "ⓘ Info" | Title and "← Home" on one line; Info opens a menu with About, How to use, Data sources and How AI was used. A computer still shows the four tabs. | |
-| 6.3 | Phone: open the map | The map fills the screen under the top bar; no scrolling needed to see the zoom and report buttons. | |
-| 6.4 | Phone: press "Plan a route", plan a trip | The form opens over the map; after planning, it shrinks to a short summary and the route is visible; tapping the summary opens it again. | |
-| 6.5 | Plan Oratoire Saint-Joseph → Marché Jean-Talon (phone and computer) | Each route is one short line (distance, time, climb, % separated); "Details" shows the rest. | |
-| 6.6 | Phone: look at the bottom of the map | "Report or suggest" is just its icon (still named for screen readers); the map credit is one line. | |
+| 6.1 | Open the map on a computer and on a phone | No neighbourhood search box; no console errors; "Year-round routes only" still works. |Passed |
+| 6.2 | Phone: look at the top of the map page, press "ⓘ Info" | Title and "← Home" on one line; Info opens a menu with About, How to use, Data sources and How AI was used. A computer still shows the four tabs. |Passed |
+| 6.3 | Phone: open the map | The map fills the screen under the top bar; no scrolling needed to see the zoom and report buttons. | Passed|
+| 6.4 | Phone: press "Plan a route", plan a trip | The form opens over the map; after planning, it shrinks to a short summary and the route is visible; tapping the summary opens it again. |Passed |
+| 6.5 | Plan Oratoire Saint-Joseph → Marché Jean-Talon (phone and computer) | Each route is one short line (distance, time, climb, % separated); "Details" shows the rest. | Passed|
+| 6.6 | Phone: look at the bottom of the map | "Report or suggest" is just its icon (still named for screen readers); the map credit is one line. | Passed|
 | 6.7 | Phone: open the landing page | One column, readable, no sideways scrolling. | |
