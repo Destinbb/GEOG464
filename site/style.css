@@ -217,6 +217,29 @@ a {
   width: 220px;
 }
 
+/* Tap targets at least 24 px tall (Lighthouse's minimum): the route boxes and buttons */
+#route-form input,
+#route-form button[type="submit"],
+.swap-button {
+  min-height: 28px;
+}
+
+/* Layer box: rows far enough apart and bigger checkboxes, so each one is easy to tap */
+.leaflet-control-layers label {
+  padding: 3px 0;
+}
+
+.leaflet-control-layers input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+
+/* Map credit links: a taller tap area (the text itself stays the same size) */
+.leaflet-control-attribution a {
+  display: inline-block;
+  padding: 6px 0;
+}
+
 .route-row {
   display: flex;
   gap: 4px;
