@@ -1,4 +1,4 @@
-# Montreal Bike Lanes
+# Montréal Bike Map
 
 [Link to the site](https://destinbb.github.io/GEOG464/site/) (landing page) · [Straight to the map](https://destinbb.github.io/GEOG464/site/map.html)
 
@@ -13,7 +13,7 @@
 ## The five sentences
 
 1. **Problem:** People who are new to cycling in Montréal, or new to the city, don't know which routes keep them away from cars, stay open in winter or are hilly, which makes planning a comfortable trip hard.
-2. **Audience:** Cyclists in Montréal who are new to biking or to the city and want calmer routes.
+2. **Audience:** Cyclists in Montréal who are new to biking or to the city and want more comfortable routes.
 3. **Core action:** Type a start and an end (or use My location), compare up to two routes by time, climbing, share separated from cars, pavement and collisions, and pick one; click any lane to see its comfort level, winter status and slope.
 4. **Boundary:** The map scores routes suggested by an outside router (it cannot create a more protected route), covers the island of Montréal only, and does not give turn-by-turn directions or live conditions; collisions stop at 2021, pavement is from 2024, and slopes on bridges are not measured.
 5. **Data:** City of Montréal bike network, pavement survey and collisions (CC BY 4.0); Natural Resources Canada lidar heights (Open Government Licence – Canada); OpenStreetMap repair stations (ODbL); routes and addresses from OpenStreetMap services (OSRM, Nominatim, Photon); Esri basemap. Details are in the data receipts below.
