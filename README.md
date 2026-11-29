@@ -50,6 +50,7 @@ The pavement layer uses ([Indicateurs de condition des chaussées du réseau rou
 - **Bike shops and co-ops** added to the repair layer.
 - **Check reports** (or let readers confirm them) and remove old ones automatically.
 - **Newer collision data** when the city publishes years after 2021.
+- **Fr button switch to whole site to French
 
 ## Problems I ran into
 - **Address suggestions showed nothing in an English browser.** Photon answers in the browser's language, and my island filter only knew the French name. Fixed by always asking for French (`lang=fr`).
