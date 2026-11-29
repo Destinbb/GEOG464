@@ -62,7 +62,7 @@
 
     .tasks {
       list-style: none; padding: 0; margin: 0;
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px;
     }
     .tasks li { background: white; border-radius: 12px; padding: 18px; }
     .tasks .icon { font-size: 1.6rem; line-height: 1; }
@@ -120,20 +120,26 @@
     <ul class="tasks">
       <li>
         <span class="icon" aria-hidden="true">🧭</span>
-        <h3>Plan a route from A to B</h3>
-        <p>Compare up to two routes by time, share separated from cars, share open year-round, and kilometres of rough pavement.</p>
-        <p class="how">Type a start and end address at the top, then press <strong>Plan route</strong>.</p>
+        <h3>Plan and compare routes</h3>
+        <p>See up to two routes side by side: time, climbing, share separated from cars, rough pavement and collisions nearby. <strong>Details</strong> marks which route is better on each point, and the nearest BIXI bike and free dock are shown.</p>
+        <p class="how">Type a start and an end (or choose <strong>My location</strong>), then press <strong>Plan route</strong>.</p>
       </li>
       <li>
         <span class="icon" aria-hidden="true">🛡️</span>
-        <h3>See where you're separated from cars</h3>
-        <p>Dark blue lines have a curb, barrier or separate path between you and cars.</p>
-        <p class="how">Click any line for its type, borough and whether it's open year-round.</p>
+        <h3>See how comfortable each lane is</h3>
+        <p>Dark blue is separated from cars, light blue is a painted lane, and dashed pink is shared with traffic. Show only routes open in winter, or the steep sections.</p>
+        <p class="how">Click any line for its comfort level, winter status and slope.</p>
+      </li>
+      <li>
+        <span class="icon" aria-hidden="true">⚠️</span>
+        <h3>See where collisions happen</h3>
+        <p>Bike collisions from 2017–2021: shaded hexagons show where they concentrate; zoom in to see each one, even on top of your route.</p>
+        <p class="how">Turn on <strong>Bike collisions</strong> in the layer menu.</p>
       </li>
       <li>
         <span class="icon" aria-hidden="true">🛠️</span>
-        <h3>Find repairs and rough roads</h3>
-        <p>Turn on bike repair stations and the city's pavement survey from the layer menu.</p>
+        <h3>Find repairs, rough roads and BIXI</h3>
+        <p>Bike repair stations, the city's pavement survey, and live BIXI stations with their bikes and free docks.</p>
         <p class="how">Use the <strong>layers</strong> button at the top right of the map.</p>
       </li>
       <li>
@@ -164,7 +170,7 @@
       <ol class="steps">
         <li>Open the map and type <em>4500 rue Saint-Denis</em> in <strong>From</strong> and <em>Atwater Market</em> in <strong>To</strong>.</li>
         <li>Press <strong>Plan route</strong>. The route most separated from cars is drawn first.</li>
-        <li>Tap the other route buttons to compare. Is a few extra minutes worth more protection?</li>
+        <li>Tap the other route to compare, and open <strong>Details</strong>: the better route on each line is marked. Is a few extra minutes worth more protection?</li>
       </ol>
       <p style="margin:16px 0 0"><a class="cta" href="map.html">Try it now →</a></p>
     </div>

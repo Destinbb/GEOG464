@@ -457,7 +457,7 @@ a {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
-/* "Loading bike lanes…" box in the middle of the map, shown until the data arrives */
+/* "Loading bike data…" box in the middle of the map, shown until the data arrives */
 .map-loading {
   position: absolute;
   top: 50%;

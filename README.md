@@ -86,7 +86,7 @@ I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and
 ### A4 AI disclosure (process)
 **Tool:** Claude Code (Claude Opus 5.5), in VS Code, in the blue lane.
 
-**What I asked for:** help to plan and build each step of my A4 feature (routes scored with my own data) and the changes from my heuristic review: a landing page, comfort levels, small usability fixes, less clutter, bike collision and slope data, and a phone layout. I asked it to explain where every change went and how to test it, and to confirm with me before each step.
+**What I asked for:** help to plan and build each step of my A4 feature (routes scored with my own data) and the changes from my heuristic review: a landing page, comfort levels, small usability fixes, less clutter, bike collision and slope data, a phone layout, and later collision hexagons, "better route" marks and live BIXI stations. I asked it to explain where every change went and how to test it, and to confirm with me before each step.
 
 **What came back:** a plan for each phase, the code and notebook cells, test cases for my README, and checks it ran itself (counting the data separately in Python, and opening the map in a hidden browser at computer and phone size).
 
@@ -95,6 +95,7 @@ I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and
 - I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options.
 - I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer (the AI suggested moving the AI disclosure to the landing page; I kept it in this README only).
 - I chose option B for slope (a height grid so every route shows its climb), "Report or suggest" and "cyclists" as wording, and asked for shorter README notes.
+- For collision dots on top of routes, the AI showed a grey, a red-ringed and a teal option; I rejected the red ring because it looked like the BIXI stations and chose teal shades by severity.
 
 **How my tests checked it:** I wrote the tests in this README and committed them before each step's code. Testing caught real problems: the address suggestions showed nothing in an English browser (Photon answers in the browser's language); a flat canal trip showed 11 m of climbing from tiny height errors (fixed with a 2 m threshold); bridges gave false slopes (fixed by not measuring lanes under 50 m); and the collision data stops in 2021 despite its "updated 2026" label.
 

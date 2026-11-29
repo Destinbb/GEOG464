@@ -34,7 +34,7 @@ const isPhone = window.innerWidth <= 800;
 // The data-loading code further down removes it, whether the data loads or fails.
 const loadingBox = L.DomUtil.create('div', 'map-loading', map.getContainer());
 loadingBox.setAttribute('role', 'status');
-loadingBox.innerHTML = '<span class="spinner" aria-hidden="true"></span>Loading bike lanes…';
+loadingBox.innerHTML = '<span class="spinner" aria-hidden="true"></span>Loading bike data…';
 
 // ---------- Locate me ----------
 // A rough box around the island of Montreal, used to keep address results on the island
