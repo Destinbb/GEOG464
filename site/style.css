@@ -218,6 +218,12 @@ a {
   font-style: italic;
 }
 
+/* The one-sentence comparison of the two routes, above them */
+.route-compare {
+  font-weight: 600;
+  color: var(--text);
+}
+
 /* The nearest BIXI line in the route results */
 .bixi-note {
   font-weight: 600;

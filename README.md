@@ -61,6 +61,8 @@ The pavement layer uses ([Indicateurs de condition des chaussées du réseau rou
 - **Collision dots were hidden under the route and couldn't be clicked.** Fixed by drawing them as markers above everything, only where you're looking so the map stays fast.
 - **The dots were hard to see on the dark route.** Fixed by adding a white border.
 - **The layer menu covered the legends.** Fixed by making the legends smaller and moving them to the bottom left.
+- **Address suggestions stayed open over the route results after pressing Enter.** The list only closed when the box lost focus. Fixed by closing the list, and cancelling any search still on its way, when a route is planned.
+- **Route 1 was labelled "most separated" when both routes were 0% separated.** On a tie the code just picked the first route. Fixed by only labelling a route that is actually ahead in the numbers shown.
 
 ## Bike repair stations data:
 The repair stations layer uses bicycle repair station points from OpenStreetMap (https://www.openstreetmap.org), © OpenStreetMap contributors, licensed under the Open Database License (ODbL) (https://www.openstreetmap.org/copyright). Downloaded with Overpass Turbo (https://overpass-turbo.eu) using the query `node["amenity"="bicycle_repair_station"]` within the City of Montréal boundary (`admin_level=8`), and exported as GeoJSON to `data/repair_stations.geojson`. Accessed November 2, 2026. The file has 87 stations. I did not edit the data; the map shows each station's air pump, tools, opening hours and operator, and shows "not recorded" when a station has no value (only 27 of 87 list opening hours). OpenStreetMap is mapped by volunteers, so some stations may be missing, missing tools, moved or out of service.

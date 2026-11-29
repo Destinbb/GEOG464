@@ -207,7 +207,7 @@ function findPlace(text) {
 function findBikeRoute(start, end) {
   const url = 'https://routing.openstreetmap.de/routed-bike/route/v1/bike/' +
     start.lng + ',' + start.lat + ';' + end.lng + ',' + end.lat +
-    '?overview=full&geometries=geojson&alternatives=true';
+    '?overview=full&geometries=geojson&alternatives=true&steps=true';   // steps: street names along the route
   return fetch(url)
     .then(function (response) {
       if (!response.ok) {
@@ -345,25 +345,68 @@ function routeClimb(points) {
   });
   const span = 5;   // 5 check points of 20 m = 100 m
   let steepest = 0;
+  let steepestAt = 0;   // the check point in the middle of the steepest 100 m (to name its street)
   if (heights.length > span) {
     for (let i = span; i < heights.length; i++) {
-      steepest = Math.max(steepest, Math.abs(heights[i] - heights[i - span]) / (span * CHECK_EVERY) * 100);
+      const grade = Math.abs(heights[i] - heights[i - span]) / (span * CHECK_EVERY) * 100;
+      if (grade > steepest) {
+        steepest = grade;
+        steepestAt = i - Math.floor(span / 2);
+      }
     }
   } else {
     steepest = Math.abs(heights[heights.length - 1] - heights[0]) / ((heights.length - 1) * CHECK_EVERY) * 100;
   }
-  return { climb: climb, steepest: steepest };
+  return { climb: climb, steepest: steepest, steepestAt: steepestAt };
+}
+
+// The street a check point is on, from the router's turn-by-turn steps (each step has a street name
+// and a length). Check point i is i × 20 m along my copy of the line; that is turned into a share of the
+// router's own length, since the two measure the line slightly differently. Returns null for unnamed paths.
+function streetNamer(route, line) {
+  const steps = [];
+  (route.legs || []).forEach(function (leg) { (leg.steps || []).forEach(function (step) { steps.push(step); }); });
+  let lineLength = 0;
+  for (let i = 1; i < line.length; i++) lineLength += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+  return function (index) {
+    if (steps.length === 0 || lineLength === 0) return null;
+    const along = index * CHECK_EVERY / lineLength * route.distance;
+    let sum = 0;
+    for (let i = 0; i < steps.length; i++) {
+      sum += steps[i].distance;
+      if (along <= sum) return steps[i].name || null;
+    }
+    return steps[steps.length - 1].name || null;
+  };
+}
+
+// The street that comes up most often in a list of street names (unnamed paths left out), with its count
+function mostCommonStreet(names) {
+  const counts = {};
+  names.forEach(function (name) { if (name) counts[name] = (counts[name] || 0) + 1; });
+  let best = null;
+  Object.keys(counts).forEach(function (name) { if (!best || counts[name] > counts[best]) best = name; });
+  return best ? { name: best, count: counts[best] } : null;
+}
+
+// Slope in plain words, from a steepest-100-m grade: used in lane popups and route details.
+// Over 6% is "steep", the same line as the Steep sections layer.
+function slopeLevel(grade) {
+  return grade < 3 ? 'gentle' : grade < 6 ? 'moderate' : grade < 10 ? 'steep' : 'very steep';
 }
 
 // What my data says about one route
 function scoreRoute(route) {
   const line = route.geometry.coordinates.map(function (c) { return toMetres(c[0], c[1]); });
   const points = checkPoints(line);
+  const streetAt = streetNamer(route, line);
   let onSeparated = 0;
   let onPainted = 0;
   let onYearRound = 0;
   let onPoorPavement = 0;
-  points.forEach(function (p) {
+  let withCars = 0;               // no bike lane, or a lane shared with traffic
+  const poorPavementStreets = [];  // the street of each check point on poor pavement
+  points.forEach(function (p, index) {
     let nearest = null;
     let nearestDistance = ON_LANE;
     routeData.lanes.forEach(function (lane) {
@@ -381,7 +424,11 @@ function scoreRoute(route) {
     if (nearest && nearest.comfort === 'separated') onSeparated += 1;
     if (nearest && nearest.comfort === 'painted') onPainted += 1;
     if (nearest && nearest.yearRound) onYearRound += 1;
-    if (nearest && (nearest.pavement === 'Mauvais' || nearest.pavement === 'Très mauvais')) onPoorPavement += 1;
+    if (!nearest || nearest.comfort === 'shared') withCars += 1;
+    if (nearest && (nearest.pavement === 'Mauvais' || nearest.pavement === 'Très mauvais')) {
+      onPoorPavement += 1;
+      poorPavementStreets.push(streetAt(index));
+    }
   });
 
   const repairStations = routeData.repairStations.filter(function (feature) {
@@ -392,14 +439,26 @@ function scoreRoute(route) {
   // Bike collisions (2017–2021) within 25 m of the route. A quick box test first skips the many
   // collisions nowhere near the route; only the rest get the exact distance check.
   let collisions = null;   // stays null when the collision data did not load
+  let collisionStreet = null;   // the street with the most of them
   if (routeData.collisions) {
     const xs = line.map(function (p) { return p[0]; });
     const ys = line.map(function (p) { return p[1]; });
     const box = { minX: Math.min(...xs) - 25, maxX: Math.max(...xs) + 25, minY: Math.min(...ys) - 25, maxY: Math.max(...ys) + 25 };
-    collisions = routeData.collisions.filter(function (p) {
+    const near = routeData.collisions.filter(function (p) {
       return p[0] >= box.minX && p[0] <= box.maxX && p[1] >= box.minY && p[1] <= box.maxY &&
         distanceToLine(p, line) <= 25;
-    }).length;
+    });
+    collisions = near.length;
+    // Each collision's street: the street of the nearest check point
+    collisionStreet = mostCommonStreet(near.map(function (c) {
+      let nearestIndex = 0;
+      let nearestDistance = Infinity;
+      points.forEach(function (p, index) {
+        const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
+        if (d < nearestDistance) { nearestDistance = d; nearestIndex = index; }
+      });
+      return streetAt(nearestIndex);
+    }));
   }
 
   // Points readers added with memory.js: only problems and construction reports, within 50 m
@@ -413,10 +472,17 @@ function scoreRoute(route) {
     separatedShare: points.length ? onSeparated / points.length : 0,
     paintedShare: points.length ? onPainted / points.length : 0,
     yearRoundShare: points.length ? onYearRound / points.length : 0,
+    withCarsShare: points.length ? withCars / points.length : 0,
     poorPavementKm: onPoorPavement * CHECK_EVERY / 1000,
+    poorPavementStreet: mostCommonStreet(poorPavementStreets),   // { name, count } or null
+    collisionStreet: collisionStreet,                             // { name, count } or null
     repairStations: repairStations,
     collisions: collisions,
-    climb: routeClimb(points),   // { climb, steepest } or null
+    climb: (function () {         // { climb, steepest, steepestAt, steepestStreet } or null
+      const c = routeClimb(points);
+      if (c) c.steepestStreet = streetAt(c.steepestAt);
+      return c;
+    })(),
     problems: problems
   };
 }
@@ -425,12 +491,16 @@ function scoreRoute(route) {
 function showRoutes(start, end, routes) {
   const scored = routeData.lanes.length > 0;   // false if the bike lanes have not loaded yet
   const scores = routes.map(function (route) { return scored ? scoreRoute(route) : null; });
-  let fastest = 0;
-  let mostSeparated = 0;
-  routes.forEach(function (route, i) {
-    if (route.duration < routes[fastest].duration) fastest = i;
-    if (scored && scores[i].separatedShare > scores[mostSeparated].separatedShare) mostSeparated = i;
-  });
+  // "fastest" and "most separated" go on one route only when it is ahead in the numbers the reader sees
+  // (whole minutes, whole %). On a tie (e.g. both 0% separated) neither label is shown, so it never misleads.
+  function uniqueBest(values, higherIsBetter) {
+    const best = higherIsBetter ? Math.max(...values) : Math.min(...values);
+    return values.filter(function (v) { return v === best; }).length === 1 ? values.indexOf(best) : -1;
+  }
+  const minutes = routes.map(function (route) { return Math.max(1, Math.round(route.duration / 60)); });
+  const fastest = routes.length > 1 ? uniqueBest(minutes, false) : -1;
+  const mostSeparated = routes.length > 1 && scored
+    ? uniqueBest(scores.map(function (s) { return Math.round(100 * s.separatedShare); }), true) : -1;
 
   function draw(selected) {
     routeLayer.clearLayers();
@@ -468,6 +538,15 @@ function showRoutes(start, end, routes) {
     heading.textContent = 'A: ' + start.name + '. B: ' + end.name + '.';
     routeResult.append(heading);
 
+    // The trade-off in one plain sentence, so the reader does not have to compare two lists
+    const comparison = compareRoutes();
+    if (comparison) {
+      const line = document.createElement('p');
+      line.className = 'route-compare';
+      line.textContent = comparison;
+      routeResult.append(line);
+    }
+
     // Which route is better on each Details line. Compared as shown (rounded), so routes that show the same
     // number tie and neither is marked. Only with two or more scored routes.
     function betterRoute(valueOf, higherIsBetter) {
@@ -477,9 +556,40 @@ function showRoutes(start, end, routes) {
       const best = higherIsBetter ? Math.max(...values) : Math.min(...values);
       return values.filter(function (v) { return v === best; }).length === 1 ? values.indexOf(best) : -1;
     }
+    // "Compared with Route 1, Route 2 takes 3 min longer, is separated from cars for 45% more of the way
+    // and climbs 70 m less." Route 2 here is the more separated one (or simply Route 2 on a tie).
+    // Small differences are left out (under 5 m of climbing, 0.1 km of pavement, 0.3 collisions per km).
+    function compareRoutes() {
+      if (!scored || routes.length !== 2) return '';
+      const a = mostSeparated >= 0 ? mostSeparated : 1;
+      const b = 1 - a;
+      const sa = scores[a];
+      const sb = scores[b];
+      const parts = [];
+      const dt = minutes[a] - minutes[b];
+      parts.push(dt > 0 ? 'takes ' + dt + ' min longer' : dt < 0 ? 'is ' + (-dt) + ' min faster' : 'takes about the same time');
+      const sep = Math.round(100 * sa.separatedShare) - Math.round(100 * sb.separatedShare);
+      if (sep > 0) parts.push('is separated from cars for ' + sep + '% more of the way');
+      if (sa.climb && sb.climb) {
+        const dc = Math.round(sa.climb.climb) - Math.round(sb.climb.climb);
+        if (Math.abs(dc) >= 5) parts.push('climbs ' + Math.abs(dc) + ' m ' + (dc < 0 ? 'less' : 'more'));
+      }
+      if (sa.collisions !== null && sb.collisions !== null) {
+        const da = sa.collisions / (routes[a].distance / 1000) - sb.collisions / (routes[b].distance / 1000);
+        if (Math.abs(da) >= 0.3) parts.push('passes ' + (da < 0 ? 'fewer' : 'more') + ' collisions per km');
+      }
+      const dp = sa.poorPavementKm - sb.poorPavementKm;
+      if (Math.abs(dp) >= 0.1) parts.push('has ' + (dp < 0 ? 'less' : 'more') + ' poor pavement');
+      if (parts.length === 1 && sep === 0) return 'The two routes are very similar for comfort; pick the one you prefer.';
+      const last = parts.pop();
+      return 'Compared with Route ' + (b + 1) + ', Route ' + (a + 1) + ' ' +
+        (parts.length ? parts.join(', ') + ' and ' : '') + last + '.';
+    }
+
     const better = {
       steepest: betterRoute(function (s) { return s.climb ? Math.round(s.climb.steepest) : null; }, false),
       separated: betterRoute(function (s) { return Math.round(100 * s.separatedShare); }, true),
+      withCars: betterRoute(function (s) { return Math.round(100 * s.withCarsShare); }, false),
       yearRound: betterRoute(function (s) { return Math.round(100 * s.yearRoundShare); }, true),
       pavement: betterRoute(function (s) { return Number(s.poorPavementKm.toFixed(1)); }, false),
       repair: betterRoute(function (s) { return s.repairStations; }, true),
@@ -490,8 +600,8 @@ function showRoutes(start, end, routes) {
 
     routes.forEach(function (route, i) {
       const labels = [];
-      if (routes.length > 1 && i === fastest) labels.push('fastest');
-      if (routes.length > 1 && scored && i === mostSeparated) labels.push('most separated');
+      if (i === fastest) labels.push('fastest');
+      if (i === mostSeparated) labels.push('most separated');
       // The button: one short line with what a reader compares first (distance, time, climb, % separated)
       const summary = ['Route ' + (i + 1) + (labels.length ? ' (' + labels.join(', ') + ')' : ''),
         (route.distance / 1000).toFixed(1) + ' km',
@@ -503,16 +613,29 @@ function showRoutes(start, end, routes) {
       const details = [];
       if (scored) {
         const s = scores[i];
-        if (s.climb) details.push({ text: 'Steepest 100 m: ' + Math.round(s.climb.steepest) + '%', better: better.steepest === i });
+        // Where it happens is added to the same line ("on Rue X"), so the list does not get longer
+        if (s.climb) {
+          const steepest = Math.round(s.climb.steepest);
+          // Where: its street, or (on an unnamed path) how far along the route it is
+          const along = s.climb.steepestAt * CHECK_EVERY;
+          const where = s.climb.steepestStreet ? 'on ' + s.climb.steepestStreet
+            : along < 300 ? 'near A' : route.distance - along < 300 ? 'near B' : 'about ' + (along / 1000).toFixed(1) + ' km from A';
+          details.push({ text: 'Steepest 100 m: ' + steepest + '% (' + slopeLevel(steepest) + ')' +
+            (steepest >= 3 ? ', ' + where : ''), better: better.steepest === i });
+        }
         details.push({ text: Math.round(100 * s.separatedShare) + '% separated from cars', better: better.separated === i });
         details.push({ text: Math.round(100 * s.paintedShare) + '% on painted lanes', better: false });
+        details.push({ text: Math.round(100 * s.withCarsShare) + '% riding with cars (no bike lane, or a shared lane)', better: better.withCars === i });
         details.push({ text: Math.round(100 * s.yearRoundShare) + '% on lanes open year-round', better: better.yearRound === i });
-        details.push({ text: s.poorPavementKm.toFixed(1) + ' km on poor pavement', better: better.pavement === i });
+        details.push({ text: s.poorPavementKm.toFixed(1) + ' km on poor pavement' +
+          (s.poorPavementKm >= 0.05 && s.poorPavementStreet ? ', most on ' + s.poorPavementStreet.name : ''), better: better.pavement === i });
         details.push({ text: s.repairStations + ' repair station' + (s.repairStations === 1 ? '' : 's') + ' within 200 m', better: better.repair === i });
         // Collisions as a count and per km, so a longer route is not unfairly penalised
         if (s.collisions !== null) {
           details.push({ text: s.collisions + ' bike collision' + (s.collisions === 1 ? '' : 's') + ' within 25 m (2017–2021), ' +
-            (s.collisions / (route.distance / 1000)).toFixed(1) + ' per km', better: better.collisions === i });
+            (s.collisions / (route.distance / 1000)).toFixed(1) + ' per km' +
+            (s.collisionStreet && s.collisionStreet.count >= 2 ? ', most on ' + s.collisionStreet.name + ' (' + s.collisionStreet.count + ')' : ''),
+            better: better.collisions === i });
         }
       }
 
@@ -626,7 +749,7 @@ function showRoutes(start, end, routes) {
   });
   const planId = String(Date.now());
 
-  draw(scored ? mostSeparated : fastest);
+  draw(mostSeparated >= 0 ? mostSeparated : fastest >= 0 ? fastest : 0);
   // Phones: fold the panel and close the keyboard, so the route shows on the map,
   // then zoom so the routes are not hidden behind the folded panel
   if (onPhone()) {
@@ -868,6 +991,14 @@ function addSuggestions(input, offerMyLocation) {
   });
   input.addEventListener('focus', update);
   input.addEventListener('blur', close);
+
+  // Plan route (also Enter in a box): close the list and cancel any search still on its way,
+  // so suggestions do not stay open (or pop up a moment later) over the route results
+  routeForm.addEventListener('submit', function () {
+    clearTimeout(timer);
+    requestNumber++;
+    close();
+  });
 
   input.addEventListener('keydown', function (event) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -1116,10 +1247,6 @@ Promise.all([
       'Voie partagée Bus-Vélo': 'Shared bus-bike lane'
     };
 
-    // Slope in plain words, from the steepest 100 m of a lane (worked out in the notebook from NRCan heights)
-    function slopeLevel(grade) {
-      return grade < 3 ? 'gentle' : grade < 6 ? 'moderate' : grade < 10 ? 'steep' : 'very steep';
-    }
     function slopeText(p) {
       if (p.slope_max === null || p.slope_max === undefined) return 'too short to measure';
       return slopeLevel(p.slope_max) + ' (steepest 100 m: ' + p.slope_max + '%, end to end: ' + p.slope_avg + '%)';
