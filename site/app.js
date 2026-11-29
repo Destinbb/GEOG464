@@ -1,4 +1,4 @@
-const map = L.map('map', { preferCanvas: true }).setView([45.51, -73.57], 11);
+const map = L.map('map', { preferCanvas: true }).setView([45.515, -73.585], 13);
 map.zoomControl.setPosition('bottomright');
 
 // Basemap: Esri World Topographic. Light, natural colours (green parks, blue water, white and grey streets)
