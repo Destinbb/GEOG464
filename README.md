@@ -3,12 +3,12 @@
 [Link to the site](https://destinbb.github.io/GEOG464/site/) (landing page) · [Straight to the map](https://destinbb.github.io/GEOG464/site/map.html)
 
 ## Contents
-- [The five sentences](#the-five-sentences) · Data receipts: [repair stations](#bike-repair-stations-data), [collisions](#bike-collisions-data), [slope](#elevation-slope-data)
+- [The five sentences](#the-five-sentences) · Data receipts: [repair stations](#bike-repair-stations-data), [collisions](#bike-collisions-data), [slope](#elevation-slope-data), [BIXI](#bixi-data)
 - [Run the project](#run-the-project)
 - AI disclosures: [A3](#a3-ai-disclosure-process) · [A4](#a4-ai-disclosure-process)
 - [A3 feature: pavement](#a3-feature-pavement-condition-index) · [Part 3: findings and one fix](#part-3-what-i-found-and-one-fix) · [What my map remembers](#what-my-map-remembers)
 - [A4 feature: routes scored with my data](#a4-feature-routes-scored-with-my-data) · [how the code works](#a4-feature-how-the-code-works)
-- [Heuristic review](#heuristic-review-what-i-changed-and-why): [0 landing page](#phase-0-landing-page) · [1 comfort levels](#phase-1-comfort-levels-and-a-year-round-filter) · [2 small fixes](#phase-2-small-fixes) · [3 less clutter](#phase-3-less-clutter-on-the-map) · [4 collisions](#phase-4-bike-collisions) · [5 slope](#phase-5-slope) · [6 phone layout](#phase-6-phone-layout)
+- [Heuristic review](#heuristic-review-what-i-changed-and-why): [0 landing page](#phase-0-landing-page) · [1 comfort levels](#phase-1-comfort-levels-and-a-year-round-filter) · [2 small fixes](#phase-2-small-fixes) · [3 less clutter](#phase-3-less-clutter-on-the-map) · [4 collisions](#phase-4-bike-collisions) · [5 slope](#phase-5-slope) · [6 phone layout](#phase-6-phone-layout) · [7 routes, collisions, BIXI](#phase-7-more-useful-routes-and-collisions)
 
 ## The five sentences
 
@@ -28,6 +28,9 @@ The bike collisions layer uses the "Collisions routières" dataset (https://donn
 
 ## Elevation (slope) data:
 HRDEM Mosaic (https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), Natural Resources Canada, Open Government Licence – Canada, accessed November 28, 2026. Bare-ground heights from lidar; the notebook reads only Montreal from the link (no download). Bridges are not included, so slopes on bridges are not measured.
+
+## BIXI data:
+Live station data (locations, bikes, e-bikes and free docks) from BIXI Montréal's open data feed (GBFS, https://bixi.com/en/open-data/), read by the browser when the BIXI layer is turned on or a route is planned, and reused for a minute. Accessed November 29, 2026. Nothing is stored. If the feed is down, the map says BIXI is not available and everything else still works.
 
 
 ## AFTER Demo
@@ -230,20 +233,22 @@ After 3 letters and a short pause, the From and To boxes suggest up to 5 places 
 
 ## A4 feature: how the code works
 
-Line numbers are for `site/app.js` and the notebook as of November 28, 2026.
+Line numbers are for `site/app.js` and the notebook as of November 29, 2026.
 
 | Lines | What they do |
 | --- | --- |
-| [site/app.js:839-891](site/app.js#L839-L891) | Pressing **Plan route**. Finds both ends (My location, a picked suggestion, or an address looked up with Nominatim), waits 1 second between Nominatim requests as its rules ask, gets the routes, then shows them. |
+| [site/app.js:901-953](site/app.js#L901-L953) | Pressing **Plan route**. Finds both ends (My location, a picked suggestion, or an address looked up with Nominatim), waits 1 second between Nominatim requests as its rules ask, gets the routes, then shows them. |
 | [site/app.js:170-224](site/app.js#L170-L224) | `findPlace` turns an address into a point on the island; `findBikeRoute` asks the OSRM bike router for up to two routes (`alternatives=true`). |
 | [site/app.js:43-64](site/app.js#L43-L64) | `comfortLevel` sorts a lane into separated from cars, painted lane or shared with traffic from how it is built (`facility_type`), because the city's "protected" field really means protected and open all winter. |
 | [site/app.js:230-305](site/app.js#L230-L305) | The measuring tools. `toMetres` turns longitude and latitude into metres; `distanceToSegment` and `distanceToLine` find how far a point is from a line; `buildLaneIndex` prepares every lane once (its points in metres, a box around it, its comfort level, winter status and pavement); `checkPoints` puts a point every 20 m along a route. |
 | [site/app.js:358-422](site/app.js#L358-L422) | `scoreRoute`: for each 20 m check point it finds the nearest lane within 15 m, then counts the % separated from cars, % painted, % open year-round and km on poor pavement. It also counts repair stations within 200 m, bike collisions within 25 m, and problems reported by cyclists within 50 m. |
 | [site/app.js:307-356](site/app.js#L307-L356) | `heightAt` reads the height at a point from the 40 m grid; `routeClimb` adds up the climbing along the route (only rises of 2 m or more count, so small errors in the heights do not add up) and finds the steepest 100 m. |
-| [site/app.js:424-571](site/app.js#L424-L571) | `showRoutes` scores every route, finds the fastest and the most separated, draws the chosen route dark and the other dashed, and writes one short button per route with a **Details** list. It starts on the most separated route. |
-| [site/app.js:579-598](site/app.js#L579-L598) | On phones, the route form is a panel over the map that folds down to one line after planning, so the route stays visible. |
-| [site/app.js:933-954](site/app.js#L933-L954) and [979-986](site/app.js#L979-L986) | Loading the height grid, and giving the route scoring the lanes, repair stations, collisions and heights once the data arrives. If the collisions or heights fail to load, routes are still scored without them. |
-| Notebook sections 6 and 7 (`notebooks/TermProject.ipynb`) | Section 6 keeps the 3,687 bike collisions from 2017–2021 and writes `bike_collisions.geojson`. Section 7 reads Montreal's heights from NRCan's elevation model, adds each lane's slope, and saves the 40 m height grid for route climbing. Both end with checks. |
+| [site/app.js:424-633](site/app.js#L424-L633) | `showRoutes` scores every route, finds the fastest and the most separated, draws the chosen route dark and the other dashed, and writes one short button per route with a **Details** list that marks the better route on each line "(better)" (a tie is not marked). It starts on the most separated route, and adds the nearest BIXI bike to A and free dock to B. |
+| [site/app.js:641-660](site/app.js#L641-L660) | On phones, the route form is a panel over the map that folds down to one line after planning, so the route stays visible. |
+| [site/app.js:995-1016](site/app.js#L995-L1016) and [1093-1100](site/app.js#L1093-L1100) | Loading the height grid, and giving the route scoring the lanes, repair stations, collisions and heights once the data arrives. If the collisions or heights fail to load, routes are still scored without them. |
+| [site/app.js:1253-1309](site/app.js#L1253-L1309) | Collisions: at city zoom, 250 m hexagons shaded by how many collisions each holds, with a legend; from street level (zoom 15) the individual dots. One layer box entry switches between them as you zoom. |
+| [site/app.js:1018-1049](site/app.js#L1018-L1049) and [1336-1377](site/app.js#L1336-L1377) | BIXI: `loadBixi` reads BIXI's live feed (reused for a minute) and joins each station's location to its bikes and free docks; the BIXI layer draws them, with a message if the feed is down. |
+| Notebook sections 6, 7 and 8 (`notebooks/TermProject.ipynb`) | Section 6 keeps the 3,687 bike collisions from 2017–2021 and writes `bike_collisions.geojson`. Section 7 reads Montreal's heights from NRCan's elevation model, adds each lane's slope, and saves the 40 m height grid for route climbing. Section 8 groups the collisions into 250 m hexagons (EPSG:32188) and writes `collision_hexes.geojson`. Each ends with checks. |
 
 **One thing I do not yet fully understand:** [write your own]
 

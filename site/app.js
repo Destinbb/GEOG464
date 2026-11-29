@@ -454,6 +454,7 @@ function showRoutes(start, end, routes) {
   }
 
   function showResult(selected) {
+    routeResult.dataset.plan = planId;
     // The one-line summary on the phone panel's handle: the route on the map, its length, time and climb
     const shown = routes[selected];
     routeSheetHandle.querySelector('.sheet-summary').textContent =
@@ -466,6 +467,26 @@ function showRoutes(start, end, routes) {
     const heading = document.createElement('p');
     heading.textContent = 'A: ' + start.name + '. B: ' + end.name + '.';
     routeResult.append(heading);
+
+    // Which route is better on each Details line. Compared as shown (rounded), so routes that show the same
+    // number tie and neither is marked. Only with two or more scored routes.
+    function betterRoute(valueOf, higherIsBetter) {
+      if (!scored || routes.length < 2) return -1;
+      const values = routes.map(function (route, i) { return valueOf(scores[i], route); });
+      if (values.includes(null)) return -1;
+      const best = higherIsBetter ? Math.max(...values) : Math.min(...values);
+      return values.filter(function (v) { return v === best; }).length === 1 ? values.indexOf(best) : -1;
+    }
+    const better = {
+      steepest: betterRoute(function (s) { return s.climb ? Math.round(s.climb.steepest) : null; }, false),
+      separated: betterRoute(function (s) { return Math.round(100 * s.separatedShare); }, true),
+      yearRound: betterRoute(function (s) { return Math.round(100 * s.yearRoundShare); }, true),
+      pavement: betterRoute(function (s) { return Number(s.poorPavementKm.toFixed(1)); }, false),
+      repair: betterRoute(function (s) { return s.repairStations; }, true),
+      collisions: betterRoute(function (s, route) {
+        return s.collisions === null ? null : Number((s.collisions / (route.distance / 1000)).toFixed(1));
+      }, false)
+    };
 
     routes.forEach(function (route, i) {
       const labels = [];
@@ -482,16 +503,16 @@ function showRoutes(start, end, routes) {
       const details = [];
       if (scored) {
         const s = scores[i];
-        if (s.climb) details.push('Steepest 100 m: ' + Math.round(s.climb.steepest) + '%');
-        details.push(Math.round(100 * s.separatedShare) + '% separated from cars');
-        details.push(Math.round(100 * s.paintedShare) + '% on painted lanes');
-        details.push(Math.round(100 * s.yearRoundShare) + '% on lanes open year-round');
-        details.push(s.poorPavementKm.toFixed(1) + ' km on poor pavement');
-        details.push(s.repairStations + ' repair station' + (s.repairStations === 1 ? '' : 's') + ' within 200 m');
+        if (s.climb) details.push({ text: 'Steepest 100 m: ' + Math.round(s.climb.steepest) + '%', better: better.steepest === i });
+        details.push({ text: Math.round(100 * s.separatedShare) + '% separated from cars', better: better.separated === i });
+        details.push({ text: Math.round(100 * s.paintedShare) + '% on painted lanes', better: false });
+        details.push({ text: Math.round(100 * s.yearRoundShare) + '% on lanes open year-round', better: better.yearRound === i });
+        details.push({ text: s.poorPavementKm.toFixed(1) + ' km on poor pavement', better: better.pavement === i });
+        details.push({ text: s.repairStations + ' repair station' + (s.repairStations === 1 ? '' : 's') + ' within 200 m', better: better.repair === i });
         // Collisions as a count and per km, so a longer route is not unfairly penalised
         if (s.collisions !== null) {
-          details.push(s.collisions + ' bike collision' + (s.collisions === 1 ? '' : 's') + ' within 25 m (2017–2021), ' +
-            (s.collisions / (route.distance / 1000)).toFixed(1) + ' per km');
+          details.push({ text: s.collisions + ' bike collision' + (s.collisions === 1 ? '' : 's') + ' within 25 m (2017–2021), ' +
+            (s.collisions / (route.distance / 1000)).toFixed(1) + ' per km', better: better.collisions === i });
         }
       }
 
@@ -517,7 +538,8 @@ function showRoutes(start, end, routes) {
         const list = document.createElement('ul');
         details.forEach(function (fact) {
           const li = document.createElement('li');
-          li.textContent = fact;
+          li.textContent = fact.text + (fact.better ? ' (better)' : '');
+          if (fact.better) li.className = 'better';
           list.append(li);
         });
         more.append(toggle, list);
@@ -544,6 +566,13 @@ function showRoutes(start, end, routes) {
       'The router suggests the routes; my map scores them. Pavement is only known where a bike lane matched the city survey.';
     routeResult.append(caveat);
 
+    // Nearest BIXI (filled in below once the live feed answers)
+    const bixiNote = document.createElement('p');
+    bixiNote.className = 'bixi-note';
+    bixiNote.textContent = bixiText;
+    bixiNote.hidden = !bixiText;
+    routeResult.append(bixiNote);
+
     // Clear route: removes the lines, pins and results, but keeps the addresses so the reader can change one
     const clear = document.createElement('button');
     clear.type = 'button';
@@ -557,6 +586,39 @@ function showRoutes(start, end, routes) {
     });
     routeResult.append(clear);
   }
+
+  // Nearest BIXI with a bike to the start, and with a free dock to the end (live feed)
+  let bixiText = '';
+  function nearestBixi(latlng, test) {
+    const here = toMetres(latlng.lng, latlng.lat);
+    let best = null;
+    bixiCache.stations.forEach(function (station) {
+      if (!test(station)) return;
+      const there = toMetres(station.lon, station.lat);
+      const distance = Math.hypot(there[0] - here[0], there[1] - here[1]);
+      if (!best || distance < best.distance) best = { station: station, distance: distance };
+    });
+    return best;
+  }
+  loadBixi().then(function () {
+    const bike = nearestBixi(start.latlng, function (s) { return s.renting && s.bikes > 0; });
+    const dock = nearestBixi(end.latlng, function (s) { return s.returning && s.docks > 0; });
+    bixiText = 'BIXI: ' +
+      (bike ? 'a bike at ' + bike.station.name + ', ' + formatLength(Math.round(bike.distance)) + ' from A (' + bike.station.bikes + ' available)' : 'no bike available nearby') +
+      ' · ' +
+      (dock ? 'a free dock at ' + dock.station.name + ', ' + formatLength(Math.round(dock.distance)) + ' from B (' + dock.station.docks + ' free)' : 'no free dock nearby') + '.';
+  }).catch(function (err) {
+    console.error(err);
+    bixiText = 'BIXI is not available right now.';
+  }).then(function () {
+    // Show it if these routes are still the ones on screen
+    const note = routeResult.querySelector('.bixi-note');
+    if (note && routeResult.dataset.plan === planId) {
+      note.textContent = bixiText;
+      note.hidden = false;
+    }
+  });
+  const planId = String(Date.now());
 
   draw(scored ? mostSeparated : fastest);
   // Phones: fold the panel and close the keyboard, so the route shows on the map,
@@ -953,6 +1015,53 @@ function loadElevationGrid() {
   });
 }
 
+// ---------- BIXI stations (live) ----------
+// BIXI's public feed (GBFS): where each station is, and how many bikes and free docks it has right now.
+// Fetched only when needed (the BIXI layer turned on, or a route planned) and reused for a minute.
+const BIXI_FEED = 'https://gbfs.velobixi.com/gbfs/2-2/en/';
+let bixiCache = null;
+function loadBixi() {
+  if (bixiCache && Date.now() - bixiCache.loadedAt < 60000) return Promise.resolve(bixiCache);
+  function get(name) {
+    return fetch(BIXI_FEED + name + '.json').then(function (response) {
+      if (!response.ok) throw new Error('BIXI ' + name + ': HTTP ' + response.status);
+      return response.json();
+    });
+  }
+  return Promise.all([get('station_information'), get('station_status')]).then(function ([info, status]) {
+    const statusById = {};
+    status.data.stations.forEach(function (s) { statusById[s.station_id] = s; });
+    const stations = info.data.stations.map(function (s) {
+      const now = statusById[s.station_id] || {};
+      return {
+        name: s.name, lat: s.lat, lon: s.lon,
+        bikes: now.num_bikes_available || 0,
+        ebikes: now.num_ebikes_available || 0,
+        docks: now.num_docks_available || 0,
+        renting: now.is_renting === 1,
+        returning: now.is_returning === 1,
+        reported: now.last_reported   // seconds since 1970
+      };
+    }).filter(function (s) { return s.renting || s.returning; });   // skip stations closed for the season
+    bixiCache = { stations: stations, loadedAt: Date.now() };
+    return bixiCache;
+  });
+}
+
+// A white bicycle on BIXI red, for the stations and their layer box swatch
+const BIKE_SVG =
+  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" ' +
+  'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+  '<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/>' +
+  '<path d="M5.5 16 9.5 8h5l4 8M9.5 8 12.5 16 14.5 8M8 6h3"/></svg>';
+
+// "3 min ago" from a time in seconds since 1970
+function minutesAgo(seconds) {
+  if (!seconds) return 'time not recorded';
+  const minutes = Math.max(0, Math.round((Date.now() / 1000 - seconds) / 60));
+  return minutes < 1 ? 'just now' : minutes + ' min ago';
+}
+
 Promise.all([
   loadGeoJSON('../data/bike_lanes_clean_english.geojson'),
   loadGeoJSON('../data/bike_lanes_with_pavement.geojson'),
@@ -970,9 +1079,14 @@ Promise.all([
   loadElevationGrid().catch(function (err) {
     console.error(err);
     return null;
+  }),
+  // The collision hexagons are optional too: without them, collisions show as dots at every zoom
+  loadGeoJSON('../data/collision_hexes.geojson').catch(function (err) {
+    console.error(err);
+    return null;
   })
 ])
-  .then(function ([data, pavementData, repairData, collisionData, elevationGrid]) {
+  .then(function ([data, pavementData, repairData, collisionData, elevationGrid, hexData]) {
     loadingBox.remove();   // the data is here: take the loading message off the map
 
     // Give the route planner my bike lanes, pavement and repair stations for scoring
@@ -1136,6 +1250,64 @@ Promise.all([
       }
     });
 
+    // Collision hexagons (made in the notebook): at city zoom, 250 m hexagons shaded by how many bike collisions
+    // each holds, in the same greys as the dots. They sit in their own pane below the lanes so the lanes stay on top.
+    const HEX_LEVELS = [   // [at least, colour, legend label], darkest first
+      [11, '#252525', '11 or more'],
+      [7, '#525252', '7–10'],
+      [4, '#737373', '4–6'],
+      [2, '#969696', '2–3'],
+      [1, '#cccccc', '1']
+    ];
+    function hexColour(count) {
+      return HEX_LEVELS.find(function (level) { return count >= level[0]; })[1];
+    }
+    map.createPane('hexPane').style.zIndex = 380;
+    const hexLayer = L.geoJSON(hexData, {
+      pane: 'hexPane',
+      style: function (feature) {
+        return { color: '#ffffff', weight: 1, fillColor: hexColour(feature.properties.collisions), fillOpacity: 0.6 };
+      },
+      onEachFeature: function (feature, layer) {
+        const p = feature.properties;
+        layer.bindPopup(
+          '<strong>' + p.collisions + ' bike collision' + (p.collisions === 1 ? '' : 's') + '</strong> in this 250 m area (2017–2021)<br>' +
+          p.serious + ' serious or fatal<br>' +
+          'Zoom in to see each one.'
+        );
+      }
+    });
+
+    // One "Bike collisions" entry in the layer box: hexagons when zoomed out, the individual dots from street level
+    const DOTS_FROM_ZOOM = 15;
+    const collisionGroup = L.layerGroup();
+    const hexLegend = L.control({ position: isPhone ? 'bottomleft' : 'bottomright' });
+    hexLegend.onAdd = function () {
+      const div = L.DomUtil.create('div', 'legend');
+      div.innerHTML = '<strong>Bike collisions per 250 m</strong><span class="legend-note"><br>2017–2021. Zoom in to see each collision.</span>' +
+        HEX_LEVELS.slice().reverse().map(function (level) {
+          return '<span class="legend-item"><i style="background:' + level[1] + '"></i>' + level[2] + '</span>';
+        }).join('');
+      return div;
+    };
+    function showCollisionsForZoom() {
+      const dots = !hexData || map.getZoom() >= DOTS_FROM_ZOOM;
+      const wanted = dots ? collisionLayer : hexLayer;
+      if (!collisionGroup.hasLayer(wanted)) {
+        collisionGroup.clearLayers();
+        collisionGroup.addLayer(wanted);
+      }
+      // The legend explains the hexagons, so it shows only while they do
+      if (!dots && map.hasLayer(collisionGroup)) {
+        hexLegend.addTo(map);
+      } else {
+        hexLegend.remove();
+      }
+    }
+    map.on('zoomend', function () {
+      if (map.hasLayer(collisionGroup)) showCollisionsForZoom();
+    });
+
     // Steep sections: lanes whose steepest 100 m is 6% or more, as a wide see-through red band, like a highlighter.
     // It sits in its own pane just below the lanes (Leaflet's lanes are at 400) so each lane's own colour shows on top,
     // and it ignores clicks so clicking still opens the lane's popup with its slope.
@@ -1158,8 +1330,51 @@ Promise.all([
       overlays['<span class="layer-swatch repair">' + WRENCH_SVG + '</span>Bike repair stations'] = repairLayer;
     }
     if (collisionData) {
-      overlays['<span class="layer-swatch collision"></span>Bike collisions (2017–2021)'] = collisionLayer;
+      overlays['<span class="layer-swatch collision"></span>Bike collisions (2017–2021)'] = collisionGroup;
     }
+
+    // BIXI stations: drawn when the layer is turned on, from the live feed
+    const bixiLayer = L.layerGroup();
+    overlays['<span class="layer-swatch bixi">' + BIKE_SVG + '</span>BIXI stations (live)'] = bixiLayer;
+    function drawBixi() {
+      loadBixi().then(function (cache) {
+        bixiLayer.clearLayers();
+        cache.stations.forEach(function (s) {
+          const marker = L.marker([s.lat, s.lon], {
+            icon: L.divIcon({ className: 'bixi-icon', html: BIKE_SVG, iconSize: [22, 22] }),
+            title: 'BIXI station: ' + s.name
+          });
+          const popup = document.createElement('div');   // built with textContent: station names come from BIXI's feed
+          const name = document.createElement('strong');
+          name.textContent = s.name;
+          const counts = document.createElement('div');
+          counts.textContent = s.bikes + ' bike' + (s.bikes === 1 ? '' : 's') +
+            (s.ebikes ? ' (' + s.ebikes + ' electric)' : '') + ' · ' + s.docks + ' free dock' + (s.docks === 1 ? '' : 's');
+          const when = document.createElement('div');
+          when.textContent = (s.renting ? '' : 'Not renting right now. ') + 'Updated ' + minutesAgo(s.reported);
+          popup.append(name, counts, when);
+          marker.bindPopup(popup).addTo(bixiLayer);
+        });
+      }).catch(function (err) {
+        console.error(err);
+        showBixiProblem();
+      });
+    }
+    // A short message on the map when BIXI's feed cannot be reached
+    function showBixiProblem() {
+      const note = L.control({ position: 'topleft' });
+      note.onAdd = function () {
+        const div = L.DomUtil.create('div', 'legend map-error');
+        div.setAttribute('role', 'status');
+        div.textContent = 'BIXI is not available right now. Try again in a minute.';
+        return div;
+      };
+      note.addTo(map);
+      setTimeout(function () { note.remove(); }, 6000);
+    }
+    map.on('overlayadd', function (event) {
+      if (event.layer === bixiLayer) drawBixi();
+    });
     // Collapse the layer list into an icon on phones so it doesn't cover the map
     const layerControl = L.control.layers(null, overlays, { collapsed: isPhone }).addTo(map);
 
@@ -1206,11 +1421,17 @@ Promise.all([
       if (event.layer === pavementLayer) {
         legend.addTo(map);
       }
+      if (event.layer === collisionGroup) {
+        showCollisionsForZoom();   // hexagons or dots, depending on the zoom
+      }
     });
 
     map.on('overlayremove', function (event) {
       if (event.layer === pavementLayer) {
         map.removeControl(legend);
+      }
+      if (event.layer === collisionGroup) {
+        hexLegend.remove();
       }
     });
 

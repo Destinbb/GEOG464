@@ -79,6 +79,7 @@
     .swatch.pavement { border-image: linear-gradient(90deg, #fed98e, #fe9929, #d95f0e, #993404) 1; }
     .swatch.steep { border-top-width: 10px; border-color: rgba(215, 48, 31, 0.45); border-radius: 5px; }
     .dot { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0 7px; border-radius: 50%; background: var(--repair); color: white; border: 2px solid white; box-shadow: 0 0 0 1px #9ca3af; }
+    .dot.bixi { background: #d52b1e; }
     .dot.collision { width: 12px; height: 12px; margin: 0 13px; border-width: 1px; background: #525252; }
 
     .steps { margin: 0; padding-left: 1.3em; }
@@ -151,7 +152,8 @@
         <li><span class="swatch pavement" aria-hidden="true"></span><span><strong>Yellow to brown</strong>: pavement condition, from good to very poor (2024 city survey)</span></li>
         <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span><span><strong>Green wrench</strong>: public bike repair station</span></li>
         <li><span class="swatch steep" aria-hidden="true"></span><span><strong>Red band</strong>: steep section, over 6% (click any lane for its slope; each planned route shows its climbing)</span></li>
-        <li><span class="dot collision" aria-hidden="true"></span><span><strong>Grey dots</strong>: bike collisions, 2017–2021 (bigger and darker means more serious). These are counts, not risk: a busy bike street can have more collisions without being more dangerous per trip.</span></li>
+        <li><span class="dot collision" aria-hidden="true"></span><span><strong>Grey hexagons and dots</strong>: bike collisions, 2017–2021. Zoomed out, darker hexagons have more collisions; zoomed in, each dot is one collision (bigger and darker means more serious). These are counts, not risk: a busy bike street can have more collisions without being more dangerous per trip.</span></li>
+        <li><span class="dot bixi" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9.5 8h5l4 8M9.5 8 12.5 16 14.5 8M8 6h3"/></svg></span><span><strong>Red bicycle</strong>: BIXI station, with live bikes and free docks; planned routes also show the nearest BIXI bike and dock</span></li>
       </ul>
     </div>
 
@@ -224,6 +226,10 @@
           <a href="https://nominatim.org">Nominatim</a> and bike routes from the
           <a href="https://routing.openstreetmap.de/about.html">FOSSGIS OSRM bike routing server</a>, all using
           <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data.
+        </li>
+        <li>
+          BIXI stations: live station data from <a href="https://bixi.com/en/open-data/">BIXI Montréal's open data</a>
+          (GBFS feed), read when the BIXI layer is turned on or a route is planned.
         </li>
         <li>
           Basemap: <a href="https://www.arcgis.com/home/item.html?id=30e5fe3149c34df1ba922e6f5bbf808f">World Topographic Map</a>,
