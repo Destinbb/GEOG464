@@ -304,7 +304,6 @@ function checkPoints(line) {
   return points;
 }
 
-// What my data says about one route
 // Height (m) at a point given in metres (from toMetres), blended from the 4 nearest cells of the 40 m grid.
 // Returns null outside the grid or where it has no height.
 function heightAt(p) {
@@ -356,6 +355,7 @@ function routeClimb(points) {
   return { climb: climb, steepest: steepest };
 }
 
+// What my data says about one route
 function scoreRoute(route) {
   const line = route.geometry.coordinates.map(function (c) { return toMetres(c[0], c[1]); });
   const points = checkPoints(line);
@@ -1235,36 +1235,6 @@ Promise.all([
         (repairData ? '' : ' Bike repair stations could not be loaded.');
     }
     showStatus();
-
-    // "Show pavement": a button under Reset view that turns the pavement layer on and off.
-    // Adding or removing the layer from code also makes the layer box fire overlayadd / overlayremove,
-    // so the layer box checkbox, the pavement legend and this button always agree.
-    const PavementButton = L.Control.extend({
-      onAdd: function () {
-        const button = L.DomUtil.create('button', 'pavement-toggle');
-        button.type = 'button';
-        L.DomEvent.disableClickPropagation(button);
-        button.addEventListener('click', function () {
-          if (map.hasLayer(pavementLayer)) {
-            map.removeLayer(pavementLayer);
-          } else {
-            pavementLayer.addTo(map);
-          }
-        });
-        return button;
-      }
-    });
-    const pavementButton = new PavementButton({ position: 'topleft' }).addTo(map).getContainer();
-    function showPavementButton() {
-      const on = map.hasLayer(pavementLayer);
-      pavementButton.textContent = on ? 'Hide pavement' : 'Show pavement';
-      pavementButton.setAttribute('aria-pressed', String(on));   // tells screen readers whether it is on
-    }
-    showPavementButton();
-    map.on('overlayadd overlayremove', function (event) {
-      if (event.layer === pavementLayer) showPavementButton();
-    });
-
   })
   .catch(function (err) {
     loadingBox.remove();   // loading failed: the error message below takes its place
