@@ -1217,13 +1217,13 @@ Promise.all([
       rememberMarks(map, repairLayer, { idField: '@id', nameField: 'label', title: 'My repair stations' });
     }
 
-    // Bike collisions, 2017–2021 (City of Montréal / SAAQ). Small dark grey dots, bigger and darker
+    // Bike collisions, 2017–2021 (City of Montréal / SAAQ). Teal dots (a colour no other layer uses), bigger and darker
     // the more serious the collision. Off at the start; the reader turns it on in the layer box.
     const COLLISION_STYLE = {
-      'Fatal': { radius: 7, fillColor: '#111111' },
-      'Serious injury': { radius: 6, fillColor: '#262626' },
-      'Minor injury': { radius: 4, fillColor: '#525252' },
-      'Property damage only': { radius: 3, fillColor: '#737373' }
+      'Fatal': { radius: 7, fillColor: '#064e50' },
+      'Serious injury': { radius: 6, fillColor: '#0f7b7d' },
+      'Minor injury': { radius: 4, fillColor: '#36a9ab' },
+      'Property damage only': { radius: 3, fillColor: '#8fd0d1' }
     };
     function cyclistsHurt(p) {
       const parts = [];
@@ -1231,51 +1231,80 @@ Promise.all([
       if (p.cyclists_injured) parts.push(p.cyclists_injured + (p.cyclists_injured === 1 ? ' cyclist' : ' cyclists') + ' injured');
       return parts.length ? parts.join(', ') : 'no cyclist hurt';
     }
-    const collisionLayer = L.geoJSON(collisionData, {
-      pointToLayer: function (feature, latlng) {
+    // Collision dots are small map markers (like the repair stations), so they sit above the planned route and each
+    // one can be clicked; a marker only catches clicks on itself, so the lanes and hexagons around it still work.
+    // Only the dots in view (plus a margin) are drawn, refreshed as the reader pans, to stay light on a phone.
+    const collisionLayer = L.layerGroup();
+    function collisionPopup(p) {
+      return '<strong>Collision involving a bike</strong><br>' +
+        'Date: ' + p.date + '<br>' +
+        'Severity: ' + p.severity + '<br>' +
+        'Cyclists: ' + cyclistsHurt(p) + '<br>' +
+        'Street: ' + (p.street || 'street not recorded');
+    }
+    function drawCollisionDots() {
+      collisionLayer.clearLayers();
+      if (!collisionData) return;
+      const view = map.getBounds().pad(0.25);
+      collisionData.features.forEach(function (feature) {
+        const c = feature.geometry.coordinates;
+        if (!view.contains([c[1], c[0]])) return;
         const s = COLLISION_STYLE[feature.properties.severity] || COLLISION_STYLE['Property damage only'];
-        return L.circleMarker(latlng, {
-          radius: s.radius, fillColor: s.fillColor, fillOpacity: 0.85, color: '#ffffff', weight: 1
+        const size = s.radius * 2 + 6;   // + the 2 px white border on each side (style.css), so the grey keeps its size
+        const marker = L.marker([c[1], c[0]], {
+          icon: L.divIcon({ className: 'collision-icon', html: '<span style="background:' + s.fillColor + '"></span>', iconSize: [size, size] }),
+          title: 'Bike collision: ' + feature.properties.severity
         });
-      },
-      onEachFeature: function (feature, layer) {
-        const p = feature.properties;
-        layer.bindPopup(
-          '<strong>Collision involving a bike</strong><br>' +
-          'Date: ' + p.date + '<br>' +
-          'Severity: ' + p.severity + '<br>' +
-          'Cyclists: ' + cyclistsHurt(p) + '<br>' +
-          'Street: ' + (p.street || 'street not recorded')
-        );
-      }
-    });
+        marker.feature = feature;
+        marker.bindPopup(collisionPopup(feature.properties)).addTo(collisionLayer);
+      });
+    }
 
     // Collision hexagons (made in the notebook): at city zoom, 250 m hexagons shaded by how many bike collisions
-    // each holds, in the same greys as the dots. They sit in their own pane below the lanes so the lanes stay on top.
+    // each holds, in the same teal as the dots. They sit in their own pane below the lanes so the lanes stay on top.
     const HEX_LEVELS = [   // [at least, colour, legend label], darkest first
-      [11, '#252525', '11 or more'],
-      [7, '#525252', '7–10'],
-      [4, '#737373', '4–6'],
-      [2, '#969696', '2–3'],
-      [1, '#cccccc', '1']
+      [11, '#0b5e60', '11 or more'],
+      [7, '#1f8a8c', '7–10'],
+      [4, '#4fb3b5', '4–6'],
+      [2, '#8fd0d1', '2–3'],
+      [1, '#c7ebeb', '1']
     ];
     function hexColour(count) {
       return HEX_LEVELS.find(function (level) { return count >= level[0]; })[1];
     }
     map.createPane('hexPane').style.zIndex = 380;
+    // The lanes' canvas sits on top and catches every click, so the hexagons cannot receive clicks themselves
+    // (interactive: false). Instead, a click on the map that misses the lanes opens the popup of the hexagon under it.
     const hexLayer = L.geoJSON(hexData, {
       pane: 'hexPane',
+      interactive: false,
       style: function (feature) {
         return { color: '#ffffff', weight: 1, fillColor: hexColour(feature.properties.collisions), fillOpacity: 0.6 };
-      },
-      onEachFeature: function (feature, layer) {
-        const p = feature.properties;
-        layer.bindPopup(
-          '<strong>' + p.collisions + ' bike collision' + (p.collisions === 1 ? '' : 's') + '</strong> in this 250 m area (2017–2021)<br>' +
-          p.serious + ' serious or fatal<br>' +
-          'Zoom in to see each one.'
-        );
       }
+    });
+
+    // Is a point inside a polygon ring? Count how many edges a line going right from the point crosses: odd means inside.
+    function insideRing(lng, lat, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [x1, y1] = ring[i];
+        const [x2, y2] = ring[j];
+        if ((y1 > lat) !== (y2 > lat) && lng < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) inside = !inside;
+      }
+      return inside;
+    }
+    map.on('click', function (event) {
+      if (!map.hasLayer(collisionGroup) || !collisionGroup.hasLayer(hexLayer)) return;   // only while hexagons show
+      const hit = hexData.features.find(function (feature) {
+        return insideRing(event.latlng.lng, event.latlng.lat, feature.geometry.coordinates[0]);
+      });
+      if (!hit) return;
+      const p = hit.properties;
+      L.popup()
+        .setLatLng(event.latlng)
+        .setContent('<strong>' + p.collisions + ' bike collision' + (p.collisions === 1 ? '' : 's') +
+          '</strong> in this 250 m area (2017–2021)<br>' + p.serious + ' serious or fatal<br>Zoom in to see each one.')
+        .openOn(map);
     });
 
     // One "Bike collisions" entry in the layer box: hexagons when zoomed out, the individual dots from street level
@@ -1293,6 +1322,7 @@ Promise.all([
     function showCollisionsForZoom() {
       const dots = !hexData || map.getZoom() >= DOTS_FROM_ZOOM;
       const wanted = dots ? collisionLayer : hexLayer;
+      if (dots) drawCollisionDots();   // the dots in view
       if (!collisionGroup.hasLayer(wanted)) {
         collisionGroup.clearLayers();
         collisionGroup.addLayer(wanted);
@@ -1304,7 +1334,8 @@ Promise.all([
         hexLegend.remove();
       }
     }
-    map.on('zoomend', function () {
+    // zoomend switches hexagons and dots; moveend (panning) redraws the dots that are now in view
+    map.on('zoomend moveend', function () {
       if (map.hasLayer(collisionGroup)) showCollisionsForZoom();
     });
 
