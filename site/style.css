@@ -26,11 +26,10 @@ body {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 1300px;
+  gap: 8px;
   height: 100vh;
-  margin: 0 auto;
-  padding: 12px 16px;
+  box-sizing: border-box;   /* the padding counts inside the 100vh, so the page never scrolls */
+  padding: 8px;             /* no width cap: the map runs edge to edge on any screen */
 }
 
 .top {
