@@ -233,12 +233,19 @@ a {
   background: #fe9929;
 }
 
+/* Map legends (pavement, collision hexagons): a short title, then the swatches side by side, so each is small */
 .legend {
-  padding: 8px 10px;
+  max-width: 440px;
+  padding: 6px 10px;
   background: white;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.5;
   border-radius: 4px;
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+
+.legend strong {
+  display: block;
 }
 
 #route-form {
@@ -675,13 +682,12 @@ a {
     margin-right: 4px;
   }
 
-  .legend-note {
-    display: none;
-  }
 }
 
 .legend-item {
-  display: block;
+  display: inline-block;
+  margin-right: 10px;
+  white-space: nowrap;
 }
 
 #route-result {

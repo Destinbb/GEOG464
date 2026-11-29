@@ -246,8 +246,8 @@ Line numbers are for `site/app.js` and the notebook as of November 29, 2026.
 | [site/app.js:424-633](site/app.js#L424-L633) | `showRoutes` scores every route, finds the fastest and the most separated, draws the chosen route dark and the other dashed, and writes one short button per route with a **Details** list that marks the better route on each line "(better)" (a tie is not marked). It starts on the most separated route, and adds the nearest BIXI bike to A and free dock to B. |
 | [site/app.js:641-660](site/app.js#L641-L660) | On phones, the route form is a panel over the map that folds down to one line after planning, so the route stays visible. |
 | [site/app.js:995-1016](site/app.js#L995-L1016) and [1093-1100](site/app.js#L1093-L1100) | Loading the height grid, and giving the route scoring the lanes, repair stations, collisions and heights once the data arrives. If the collisions or heights fail to load, routes are still scored without them. |
-| [site/app.js:1234-1340](site/app.js#L1234-L1340) | Collisions: at city zoom, 250 m hexagons shaded by how many collisions each holds, with a legend; from street level (zoom 15) the individual collisions as small markers that sit above the planned route and can be clicked (only those in view are drawn). One layer box entry switches between them as you zoom. Clicking a hexagon is handled by the map (`insideRing` finds the hexagon under the click), because the lanes' canvas sits on top. |
-| [site/app.js:1018-1049](site/app.js#L1018-L1049) and [1367-1408](site/app.js#L1367-L1408) | BIXI: `loadBixi` reads BIXI's live feed (reused for a minute) and joins each station's location to its bikes and free docks; the BIXI layer draws them, with a message if the feed is down. |
+| [site/app.js:1234-1341](site/app.js#L1234-L1341) | Collisions: at city zoom, 250 m hexagons shaded by how many collisions each holds, with a legend; from street level (zoom 15) the individual collisions as small markers that sit above the planned route and can be clicked (only those in view are drawn). One layer box entry switches between them as you zoom. Clicking a hexagon is handled by the map (`insideRing` finds the hexagon under the click), because the lanes' canvas sits on top. |
+| [site/app.js:1018-1049](site/app.js#L1018-L1049) and [1368-1409](site/app.js#L1368-L1409) | BIXI: `loadBixi` reads BIXI's live feed (reused for a minute) and joins each station's location to its bikes and free docks; the BIXI layer draws them, with a message if the feed is down. |
 | Notebook sections 6, 7 and 8 (`notebooks/TermProject.ipynb`) | Section 6 keeps the 3,687 bike collisions from 2017–2021 and writes `bike_collisions.geojson`. Section 7 reads Montreal's heights from NRCan's elevation model, adds each lane's slope, and saves the 40 m height grid for route climbing. Section 8 groups the collisions into 250 m hexagons (EPSG:32188) and writes `collision_hexes.geojson`. Each ends with checks. |
 
 **One thing I do not yet fully understand:** [write your own]
@@ -422,10 +422,10 @@ Collisions were overwhelming (3,687 dots), so at city zoom they now show as 250 
 ### Tests (written before the code)
 | # | What I do | Expected | Result |
 | --- | --- | --- | --- |
-| 7.1 | Run the notebook's hexagon cells | 1,705 hexagons holding all 3,687 collisions; busiest has 27; file under 5 MB. | |
-| 7.2a | Turn on "Bike collisions" at city zoom | Shaded hexagons with a legend (1, 2–3, 4–6, 7–10, 11+); clicking one shows its count. | |
-| 7.2b | Zoom in to street level | The hexagons change to individual collision dots. | |
-| 7.3 | Plan Oratoire Saint-Joseph → Marché Jean-Talon, open both Details | The better route on each line is marked "(better)"; a tie is not marked. | |
-| 7.4 | Turn on "BIXI stations" | Stations appear; a popup shows bikes, e-bikes and free docks, and when it was updated. | |
-| 7.5 | Plan a route | Results show the nearest BIXI with a bike to A and with a free dock to B, with distances. | |
-| 7.6 | Edge: block the BIXI feed in DevTools, turn the layer on and plan a route | A short "BIXI is not available right now" message; the route still works; no errors. | |
+| 7.1 | Run the notebook's hexagon cells | 1,705 hexagons holding all 3,687 collisions; busiest has 27; file under 5 MB. | Passed|
+| 7.2a | Turn on "Bike collisions" at city zoom | Shaded hexagons with a legend (1, 2–3, 4–6, 7–10, 11+); clicking one shows its count. | Passed|
+| 7.2b | Zoom in to street level | The hexagons change to individual collision dots. | Passed|
+| 7.3 | Plan Oratoire Saint-Joseph → Marché Jean-Talon, open both Details | The better route on each line is marked "(better)"; a tie is not marked. | Passed|
+| 7.4 | Turn on "BIXI stations" | Stations appear; a popup shows bikes, e-bikes and free docks, and when it was updated. |Passed |
+| 7.5 | Plan a route | Results show the nearest BIXI with a bike to A and with a free dock to B, with distances. | Passed|
+| 7.6 | Edge: block the BIXI feed in DevTools, turn the layer on and plan a route | A short "BIXI is not available right now" message; the route still works; no errors. |Passed |

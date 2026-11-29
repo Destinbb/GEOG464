@@ -1310,10 +1310,11 @@ Promise.all([
     // One "Bike collisions" entry in the layer box: hexagons when zoomed out, the individual dots from street level
     const DOTS_FROM_ZOOM = 15;
     const collisionGroup = L.layerGroup();
-    const hexLegend = L.control({ position: isPhone ? 'bottomleft' : 'bottomright' });
+    // Bottom-left, stacked above Report or suggest: the right side already has the layer box, Locate me and zoom
+    const hexLegend = L.control({ position: 'bottomleft' });
     hexLegend.onAdd = function () {
       const div = L.DomUtil.create('div', 'legend');
-      div.innerHTML = '<strong>Bike collisions per 250 m</strong><span class="legend-note"><br>2017–2021. Zoom in to see each collision.</span>' +
+      div.innerHTML = '<strong>Bike collisions per 250 m (2017–2021)</strong>' +
         HEX_LEVELS.slice().reverse().map(function (level) {
           return '<span class="legend-item"><i style="background:' + level[1] + '"></i>' + level[2] + '</span>';
         }).join('');
@@ -1427,8 +1428,8 @@ Promise.all([
       showStatus();
     });
 
-    // On phones the legend goes bottom-left so it doesn't stack on top of the zoom buttons
-    const legend = L.control({ position: isPhone ? 'bottomleft' : 'bottomright' });
+    // Pavement legend: bottom-left, stacked above Report or suggest (the right side has the layer box and zoom)
+    const legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {
       const div = L.DomUtil.create('div', 'legend');
       const conditions = [
@@ -1441,7 +1442,6 @@ Promise.all([
 
       div.innerHTML =
         '<strong>Pavement condition</strong>' +
-        '<span class="legend-note"><br>Colours show pavement condition categories; click on a segment to see its pavement score out of 100.</span>' +
         conditions.map(function ([value, label]) {
           return '<span class="legend-item"><i style="background:' + colourForPavement(value) + '"></i>' + label + '</span>';
         }).join('');
