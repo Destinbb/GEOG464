@@ -90,12 +90,12 @@ I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and
 **What I accepted, changed or rejected:**
 - I accepted scoring routes with my own data, the comfort levels and the year-round filter.
 - I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options.
-- I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs from the map page, since the landing page has that information.
+- I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer (the AI suggested moving the AI disclosure to the landing page; I kept it in this README only).
 - I chose option B for slope (a height grid so every route shows its climb), "Report or suggest" and "cyclists" as wording, and asked for shorter README notes.
 
 **How my tests checked it:** I wrote the tests in this README and committed them before each step's code. Testing caught real problems: the address suggestions showed nothing in an English browser (Photon answers in the browser's language); a flat canal trip showed 11 m of climbing from tiny height errors (fixed with a 2 m threshold); bridges gave false slopes (fixed by not measuring lanes under 50 m); and the collision data stops in 2021 despite its "updated 2026" label.
 
-**What stayed mine:** the audience and the question the map answers, the order of the work, every design choice above, choosing the data, and running and recording the tests.
+**What stayed mine:** the audience and the question the map answers, the order of the work, every design choice above (including ideas like the wrench icon for repair stations and adding slope and collision data), choosing the data, and running and recording the tests.
 
 # A3 feature: Pavement Condition Index
 For A3 I added the Pavement Condition Index so my reader can see the road condition of each potential bike route. 
