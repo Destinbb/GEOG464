@@ -2,7 +2,18 @@
 
 [Link to the site](https://destinbb.github.io/GEOG464/site/) (landing page) · [Straight to the map](https://destinbb.github.io/GEOG464/site/map.html)
 
+## Overview
+This map helps people who are new to cycling in Montréal, or new to the city, find a more comfortable bike route suited to their needs. You can:
+- **Plan a route** between two addresses and compare up to two routes by time, climbing, share separated from cars, pavement and collisions (the better one is marked on each line).
+- **Click any lane** to see how comfortable it is (separated, painted or shared), whether it stays open in winter, and its slope.
+- **See where bike collisions happen** (2017–2021), as hexagons across the city and as dots when you zoom in.
+- **Find repair stations, rough pavement and live BIXI stations.**
+- **Report problems or ideas** (construction, a missing lane) for other cyclists to see.
+
+Built with Leaflet (JavaScript) and a Python notebook that cleans and joins the data. It runs in the browser on GitHub Pages; there is no server of my own.
+
 ## Contents
+- [Overview](#overview) · [Limitations and next steps](#limitations-and-next-steps) · [Problems I ran into](#problems-i-ran-into)
 - [The five sentences](#the-five-sentences) · Data receipts: [repair stations](#bike-repair-stations-data), [collisions](#bike-collisions-data), [slope](#elevation-slope-data), [BIXI](#bixi-data)
 - [Run the project](#run-the-project)
 - AI disclosures: [A3](#a3-ai-disclosure-process) · [A4](#a4-ai-disclosure-process)
@@ -12,16 +23,46 @@
 
 ## The five sentences
 
-1. **Problem:** People who are new to cycling in Montréal, or new to the city, don't know which routes keep them away from cars, stay open in winter or are hilly, which makes planning a comfortable trip hard.
-2. **Audience:** Cyclists in Montréal who are new to biking or to the city and want more comfortable routes.
+1. **Problem:** People who are new to cycling in Montréal, or new to the city, don't know which routes keep them away from cars, stay open in winter or are hilly, which makes planning a comfortable trip difficult.
+2. **Audience:** Cyclists in Montréal who are new to biking or to the city and in search of comfortable bike routes.
 3. **Core action:** Type a start and an end (or use My location), compare up to two routes by time, climbing, share separated from cars, pavement and collisions, and pick one; click any lane to see its comfort level, winter status and slope.
 4. **Boundary:** The map scores routes suggested by an outside router (it cannot create a more protected route), covers the island of Montréal only, and does not give turn-by-turn directions or live conditions; collisions stop at 2021, pavement is from 2024, and slopes on bridges are not measured.
 5. **Data:** City of Montréal bike network, pavement survey and collisions (CC BY 4.0); Natural Resources Canada lidar heights (Open Government Licence – Canada); OpenStreetMap repair stations (ODbL); routes and addresses from OpenStreetMap services (OSRM, Nominatim, Photon); Esri basemap. Details are in the data receipts below.
-6. ## A3 data: 
-The pavement layer uses ([Indicateurs de condition des chaussées du réseau routier]), published by the City of Montréal ([https://donnees.montreal.ca/dataset/condition-chaussees-reseau-routier#additional-info]), licensed under Creative Commons Attribution 4.0 International. Accessed October 23, 2026. I joined the pavement PCI condition category, score and survey date to bike-network GeoJSON using ID_TRC, and only included matched records in the pavement overlay (5,248 street segments). These ratings describe surveyed street segments but may not represent the bike-lane surface itself.
+
+## A3 data:
+The pavement layer uses ([Indicateurs de condition des chaussées du réseau routier]), published by the City of Montréal ([https://donnees.montreal.ca/dataset/condition-chaussees-reseau-routier#additional-info]), licensed under Creative Commons Attribution 4.0 International. Accessed October 23, 2026. I joined the pavement PCI condition category, score and survey date to the bike-network GeoJSON using ID_TRC, and only included matched records in the pavement overlay (5,248 street segments). These ratings describe surveyed street segments but may not represent the bike-lane surface itself.
+
+## Limitations and next steps
+
+**Limitations**
+- **The routes come from an outside router (OSRM).** The map scores and compares them, but it can't make a more protected route itself.
+- **Collisions stop at 2021**, and they are counts, not risk: busy streets have more collisions partly because more people cycle there.
+- **Pavement is only known where a bike lane matched the city's street survey**, and it describes the street, not always the lane itself.
+- **Slopes on bridges are not measured**, and lanes shorter than 50 m have no slope.
+- **Repair stations come from OpenStreetMap volunteers**, so some may be missing or out of service.
+- **Reports are not checked** before other readers see them.
+- **BIXI and the address search are outside services.** If they are down, those parts stop working (the rest of the map still works).
+- **The map takes a few seconds to load** on a slow connection, because it loads all the data at the start.
+
+**What I would do next**
+- **Load faster:** only load collisions and slope when they are needed.
+- **My own router** that prefers separated lanes, instead of only scoring someone else's routes.
+- **Bike shops and co-ops** added to the repair layer.
+- **Check reports** (or let readers confirm them) and remove old ones automatically.
+- **Newer collision data** when the city publishes years after 2021.
+
+## Problems I ran into
+- **Address suggestions showed nothing in an English browser.** Photon answers in the browser's language, and my island filter only knew the French name. Fixed by always asking for French (`lang=fr`).
+- **A flat canal trip showed 11 m of climbing.** Tiny height errors added up. Fixed by only counting climbs over 2 m.
+- **Bridges gave fake steep slopes.** The elevation model has no bridges. Fixed by not measuring lanes under 50 m, and noted as a limitation.
+- **The collision data said "updated 2026" but ends in 2021.** I label it 2017–2021.
+- **Hexagons couldn't be clicked when zoomed out.** The bike lanes were drawn on top and caught the clicks. Fixed by checking which hexagon contains the click point. My first test missed this because it opened the popup from code, not with a real click.
+- **Collision dots were hidden under the route and couldn't be clicked.** Fixed by drawing them as markers above everything, only where you're looking so the map stays fast.
+- **The dots were hard to see on the dark route.** Fixed by adding a white border.
+- **The layer menu covered the legends.** Fixed by making the legends smaller and moving them to the bottom left.
 
 ## Bike repair stations data:
-The repair stations layer uses bicycle repair station points from OpenStreetMap (https://www.openstreetmap.org), © OpenStreetMap contributors, licensed under the Open Database License (ODbL) (https://www.openstreetmap.org/copyright). Downloaded with Overpass Turbo (https://overpass-turbo.eu) using the query `node["amenity"="bicycle_repair_station"]` within the City of Montréal boundary (`admin_level=8`), and exported as GeoJSON to `data/repair_stations.geojson`. Accessed November 2, 2026. The file has 87 stations. I did not edit the data; the map shows each station's air pump, tools, opening hours and operator, and shows "not recorded" when a station has no value (only 27 of 87 list opening hours). OpenStreetMap is mapped by volunteers, so some stations may be missing, moved or out of service.
+The repair stations layer uses bicycle repair station points from OpenStreetMap (https://www.openstreetmap.org), © OpenStreetMap contributors, licensed under the Open Database License (ODbL) (https://www.openstreetmap.org/copyright). Downloaded with Overpass Turbo (https://overpass-turbo.eu) using the query `node["amenity"="bicycle_repair_station"]` within the City of Montréal boundary (`admin_level=8`), and exported as GeoJSON to `data/repair_stations.geojson`. Accessed November 2, 2026. The file has 87 stations. I did not edit the data; the map shows each station's air pump, tools, opening hours and operator, and shows "not recorded" when a station has no value (only 27 of 87 list opening hours). OpenStreetMap is mapped by volunteers, so some stations may be missing, missing tools, moved or out of service.
 
 ## Bike collisions data:
 The bike collisions layer uses the "Collisions routières" dataset (https://donnees.montreal.ca/dataset/collisions-routieres), published by the City of Montréal from police collision reports collected by the SAAQ, licensed under Creative Commons Attribution 4.0 International. Downloaded as CSV (82 MB, 218,272 collisions) on November 28, 2026. The portal says it was updated in August 2026, but the newest year in the file is 2021, so the map labels it 2012–2021 and shows 2017–2021. The raw CSV stays out of GitHub in `data/raw/` (see `.gitignore`); the notebook reads it and writes `data/bike_collisions.geojson` (0.81 MB). I kept collisions where a bike was involved (`nb_bicyclette` > 0 or a cyclist victim), from 2017 to 2021, with a good location accuracy rating (`LOC_COTE_PD` 1 or 2): 3,687 collisions (96 dropped for location accuracy). I kept the year, date, severity (translated to English), cyclists killed and injured, and street name, and did not change the locations. These are collision counts, not risk: a street with more collisions may simply have more people cycling on it, and 2020 and 2021 are lower, probably partly because of COVID.
@@ -33,9 +74,10 @@ HRDEM Mosaic (https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9
 Live station data (locations, bikes, e-bikes and free docks) from BIXI Montréal's open data feed (GBFS, https://bixi.com/en/open-data/), read by the browser when the BIXI layer is turned on or a route is planned, and reused for a minute. Accessed November 29, 2026. Nothing is stored. If the feed is down, the map says BIXI is not available and everything else still works.
 
 
-## AFTER Demo
+## AFTER A3 Demo
 At my demo I felt like my site description could have been a bit more descriptive into what you can actually do with the website. 
 After adding my second data layer, I feel like I really have to work on the core action of my website and add more usability features so a real user could actually plan a route based on their preferred parameters.  
+
 ## My neighbours 5 second answers: 
 "This map is about the Montreal bicycle network. It maps different bike lanes based on whether they are physically protected from cars or not. It always maps the pavement condition of each route based on its Pavement Condition Index or PCI. Blue represents the network's protected routes while dark red represents the network's unprotected routes. For the pavement layer, the darkest colours represent the poorest pavement condition while the lightest represent the best" --- Thanks Lukas
 
@@ -92,12 +134,13 @@ I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and
 
 **What I accepted, changed or rejected:**
 - I accepted scoring routes with my own data, the comfort levels and the year-round filter.
-- I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options.
-- I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer (the AI suggested moving the AI disclosure to the landing page; I kept it in this README only).
+- I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options. I rejected including icons in route details, and FINISH THIS
+- The AI did no rewite any role files. Every change was a targeted edit I drafted using prompts from course material. Every change was approved and tested by me. I used the AI the to draft tests and fix spelling and grammer. Claude code wrote all the code for the map plus the on-map text. 
+- I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer (the AI suggested moving the AI disclosure to the landing page; I kept it in this README only) 
 - I chose option B for slope (a height grid so every route shows its climb), "Report or suggest" and "cyclists" as wording, and asked for shorter README notes.
 - For collision dots on top of routes, the AI showed a grey, a red-ringed and a teal option; I rejected the red ring because it looked like the BIXI stations and chose teal shades by severity.
 
-**How my tests checked it:** I wrote the tests in this README and committed them before each step's code. Testing caught real problems: the address suggestions showed nothing in an English browser (Photon answers in the browser's language); a flat canal trip showed 11 m of climbing from tiny height errors (fixed with a 2 m threshold); bridges gave false slopes (fixed by not measuring lanes under 50 m); and the collision data stops in 2021 despite its "updated 2026" label.
+**How my tests checked it:** I wrote the tests in this README and committed them before each step's code. Testing caught real problems; they are listed in [Problems I ran into](#problems-i-ran-into).
 
 **What stayed mine:** the audience and the question the map answers, the order of the work, every design choice above (including ideas like the wrench icon for repair stations and adding slope and collision data), choosing the data, and running and recording the tests.
 
@@ -171,13 +214,13 @@ Line numbers are for `site/app.js` and the notebook as of November 13, 2026.
 
 
 ## What my map remembers 
-The map remembers where the reader left place and zoom, the repair stations save to "My repair stations", and the points readers can add to report problems and ideas. 
+The map remembers where the reader left it (place and zoom), the repair stations save to "My repair stations", and the points readers can add to report problems and ideas. 
 A cyclist planning routes over several visits can come back to the same routes, area and saved stations without searching again, and shared reports let cyclists warn
 each other about construction or problems on a route.
 
 ***Where it is kept***
-- The map view and saved repair stations are personal: they are stored in the readers own brower(localstorage), in their respective device. Nobody else sees them. 
--Added points are shared: they are stored in my Firebase database (northamerica-northeast1 (Montréal)) and every reader sees them. Each point keeps only its location, catergoty, note up to 80 characters an anonymous browser id and a time. No names. I will delete the database on 31 December 2026, after the course.
+- The map view and saved repair stations are personal: they are stored in the reader's own browser (localStorage), on their own device. Nobody else sees them. 
+- Added points are shared: they are stored in my Firebase database (northamerica-northeast1 (Montréal)) and every reader sees them. Each point keeps only its location, category, a note of up to 80 characters, an anonymous browser id and a time. No names. I will delete the database on 31 December 2026, after the course.
 
 **How to clear it**
 - Map view: press *Reset view* at the top left of the map.
@@ -188,7 +231,7 @@ each other about construction or problems on a route.
 **Which file does the work:** `remember.js` saves the view and the saved stations; `memory.js`
 saves the shared points to Firebase. 
 
-**One thing I understand** localstorage is kept per website so destinbb.github.io and Live Server have a seperate saved list
+**One thing I understand:** localStorage is kept per website, so destinbb.github.io and Live Server have separate saved lists.
 
 ## A4 feature: routes scored with my data
 
@@ -229,7 +272,6 @@ After 3 letters and a short pause, the From and To boxes suggest up to 5 places 
 
 **Limitation:** suggestions are always in French (e.g. "Montréal", "Rue Sainte-Catherine Ouest"), even for English-speaking readers.
 
-##Result notes##
 
 
 ## A4 feature: how the code works
@@ -286,10 +328,10 @@ The site now opens on a landing page (`site/index.html`) that says who the map i
 | 0.4 | Read the landing page text against the map | Nothing promises what the map does not do: at most two routes, and the privacy note names Photon, Nominatim and OSRM. | Passed|
 | 0.5 | Open the landing page on a phone | One column, readable, no sideways scrolling. | Passed (Nov 28): one column, no sideways scrolling at 390 and 360 px wide. |
 | 0.6 | Lighthouse Accessibility on the landing page | 100, or a list of what to fix. | Passed (Nov 28): 100 on the landing page and the map page (after adding a main landmark and bigger tap targets to the map page). |
-| 0.7 | On the map, press "← Back to home" (also with Tab and Enter) | The landing page opens; the browser's back button returns to the map. | |
+| 0.7 | On the map, press "← Back to home" (also with Tab and Enter) | The landing page opens; the browser's back button returns to the map. |Passed |
 
 ## Phase 1: comfort levels and a year-round filter
-**The finding:** my map split the lanes by the city's `protected` field (`PROTEGE_4S`). 2,561 of the 2,565 "protected" segments are also year-round, so the field behaves like "protected **and** kept open all winter". As a result, 1,027 dedicated bike paths and 521 multi-use trails with no cars at all (including 147 dedicated paths in Le Sud-Ouest and Lachine, along the Lachine Canal) showed as dashed pink "not identified as protected", while 58 painted lanes and 16 shared roadways showed as protected.
+**The finding:** the map split the lanes by the city's `protected` field (`PROTEGE_4S`). 2,561 of the 2,565 "protected" segments are also year-round, so the field behaves like "protected **and** kept open all winter". As a result, 1,027 dedicated bike paths and 521 multi-use trails with no cars at all (including 147 dedicated paths in Le Sud-Ouest and Lachine, along the Lachine Canal) showed as dashed pink "not identified as protected", while 58 painted lanes and 16 shared roadways showed as protected.
 
 **The change:** lanes are now coloured by **how they are built** (`facility_type`), in three comfort levels, and winter is a separate question with its own checkbox.
 
@@ -306,19 +348,19 @@ The site now opens on a landing page (`site/index.html`) that says who the map i
 ### Tests (written before the code)
 | # | What I do | Expected | Result |
 | --- | --- | --- | --- |
-| 1.1 | Find the Lachine Canal path in Le Sud-Ouest and click it | Thick dark blue; popup says "Comfort: Separated from cars". | |
-| 1.2 | Turn on all three lane layers and click a *bande cyclable* (bike lane) | Light blue; popup says "Comfort: Painted lane". | |
+| 1.1 | Find the Lachine Canal path in Le Sud-Ouest and click it | Thick dark blue; popup says "Comfort: Separated from cars". |Passed |
+| 1.2 | Turn on all three lane layers and click a *bande cyclable* (bike lane) | Light blue; popup says "Comfort: Painted lane". |Passed |
 | 1.3 | Load the map and open the Data sources tab | Status: 9,483 segments: 4,549 separated from cars, 2,413 painted lanes, 2,521 shared with traffic. | Passed at the time; the tabs were removed in Phase 6. |
 | 1.4 | Tick "Year-round routes only" | Status: 2,653 / 2,058 / 2,089; seasonal lines disappear. Untick: back to the numbers in 1.3. | Passed at the time; the status line went with the tabs in Phase 6 (the checkbox still works). |
 | 1.5 | Search "Verdun" | "323 segments separated from cars in Verdun. 188 have a pavement survey record; 77 of those (41%) are in good or excellent condition." | Passed at the time; the neighbourhood search was removed in Phase 6. |
 | 1.6 | Search "Ville-Marie", then "Pierrefonds" | 411 / 255 / 71 (28%), then 236 / 91 / 27 (30%). | Passed at the time; the neighbourhood search was removed in Phase 6. |
-| 1.7 | Plan Oratoire Saint-Joseph → Marché Jean-Talon | Route buttons show "% separated from cars", "% on painted lanes" and "% open year-round", and the label "most separated". | |
-| 1.8 | Press Tab through the layer box | The "Year-round routes only" checkbox can be reached and ticked with the keyboard. | |
-| 1.9 | Compare the landing page legend and the "How to use" tab with the map | Same three levels, colours and words. | |
+| 1.7 | Plan Oratoire Saint-Joseph → Marché Jean-Talon | Route buttons show "% separated from cars", "% on painted lanes" and "% open year-round", and the label "most separated". | Passed|
+| 1.8 | Press Tab through the layer box | The "Year-round routes only" checkbox can be reached and ticked with the keyboard. |Passed |
+| 1.9 | Compare the landing page legend and the "How to use" tab with the map | Same three levels, colours and words. |Passed |
 
 ## Phase 2: small fixes
-Four small changes from the heuristic review (items 5 to 8):
-- **2.1 Loading message on the map** (visibility of system status): the only loading message was hidden in the closed Data sources tab, so the map looked empty for a few seconds. A small box with a spinner and "Loading bike lanes…" now shows on the map until the data arrives.
+Four small changes from the heuristic review:
+- **2.1 Loading message on the map** (visibility of system status): the only loading message was hidden in the closed Data sources tab, so the map looked empty for a few seconds. A small box with a spinner and "Loading bike data…" now shows on the map until the data arrives.
 - **2.2 Plain words in popups** (match with the real world): lengths of 1,000 m or more show in km (30 segments are over 1 km; the longest is 2,406 m), "PCI score" becomes "Pavement score: 75 out of 100", and "ID_TRC" becomes "the city's street segment number" outside the Data sources tab.
 - **2.3 Clear route, Esc and Swap** (user control and freedom): a "Clear route" button removes a drawn route but keeps the addresses; Esc closes an open info tab; a "⇅ Swap" button swaps From and To.
 - **2.4 Report points that do not look like lanes** (consistency and standards): the report colours (#1f77b4 and #1b1b9e) looked like the painted and separated lanes. Each report type now has its own shape, symbol and colour: orange triangle "!" (route variability, construction), red square "✕" (something is wrong), purple circle with a lightbulb (idea).
@@ -327,15 +369,15 @@ Four small changes from the heuristic review (items 5 to 8):
 | # | What I do | Expected | Result |
 | --- | --- | --- | --- |
 | 2.1a | DevTools, Network, "Slow 3G", reload the map | A box with a spinner and "Loading bike lanes…" shows on the map until the lanes appear, then disappears. |Passed, also displays spinner with no throttling option when refreshing page |
-| 2.1b | Block `bike_lanes_clean_english.geojson` in DevTools and reload | The loading box disappears and the error message "The bike-lane data could not be loaded…" shows instead. | |
+| 2.1b | Block `bike_lanes_clean_english.geojson` in DevTools and reload | The loading box disappears and the error message "The bike-lane data could not be loaded…" shows instead. | Passed|
 | 2.2a | Click a lane over 1 km long (e.g. a long multi-use trail) and a short one | The long one shows its length in km (e.g. "2.4 km"); the short one in m (e.g. "326 m"). |Passed |
 | 2.2b | Turn on Pavement condition and click a segment | "Pavement score: [42] out of 100 (higher is better)" and "Surveyed: [2024-10-03]"; no "PCI" or "ID_TRC" in the popups or the How to use tab. | Passed|
-| 2.3a | Plan a route, then press "Clear route" | The lines, pins and results disappear; the From and To addresses stay. | |
+| 2.3a | Plan a route, then press "Clear route" | The lines, pins and results disappear; the From and To addresses stay. |Passed |
 | 2.3b | Open the "How to use" tab, then press Esc | The tab closes and the keyboard focus is back on its button. With a suggestion list open, Esc closes only the list. | Passed at the time; the tabs were removed in Phase 6 (Esc still closes a suggestion list). |
-| 2.3c | Type a From and a To, press "⇅ Swap", then Plan route | From and To change places, and the route is planned in the other direction. | |
-| 2.4a | Add one point of each type | An orange triangle "!", a red square "✕" and a purple circle with a lightbulb; none looks like a lane colour. The panel key shows the same shapes. | |
-| 2.4b | Open each new point's popup | Its category and note show, and "Delete my point" still works. | |
-| 2.5 | Turn on "Bike repair stations", click one, save it to My repair stations, then click it in that list | Each station is a white wrench on a green circle; the popup opens as before; the saved station zooms and opens from the list. The layer box swatch and the landing page legend show a wrench too. | |
+| 2.3c | Type a From and a To, press "⇅ Swap", then Plan route | From and To change places, and the route is planned in the other direction. | Passed|
+| 2.4a | Add one point of each type | An orange triangle "!", a red square "✕" and a purple circle with a lightbulb; none looks like a lane colour. The panel key shows the same shapes. | Passed|
+| 2.4b | Open each new point's popup | Its category and note show, and "Delete my point" still works. | Passed|
+| 2.5 | Turn on "Bike repair stations", click one, save it to My repair stations, then click it in that list | Each station is a white wrench on a green circle; the popup opens as before; the saved station zooms and opens from the list. The layer box swatch and the landing page legend show a wrench too. | Passed|
 
 ## Phase 3: less clutter on the map
 Review item 9 (aesthetic and minimalist design): five boxes covered the map (Reset view, a large hint and search box, an empty "My repair stations" box, the layer box and the large "Add a point" panel), on top of a busy grey basemap.

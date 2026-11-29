@@ -573,6 +573,12 @@ function showRoutes(start, end, routes) {
     bixiNote.hidden = !bixiText;
     routeResult.append(bixiNote);
 
+    // Safety reminder: one small line, so readers who skip the landing page still see it
+    const safety = document.createElement('p');
+    safety.className = 'safety-note';
+    safety.textContent = 'Routes are suggestions, not a guarantee of safety. Watch the road, follow signals, and check conditions as you ride.';
+    routeResult.append(safety);
+
     // Clear route: removes the lines, pins and results, but keeps the addresses so the reader can change one
     const clear = document.createElement('button');
     clear.type = 'button';
