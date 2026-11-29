@@ -410,3 +410,17 @@ Made the map usable on a phone (it was pushed off the screen) and removed the ne
 | 6.5 | Plan Oratoire Saint-Joseph → Marché Jean-Talon (phone and computer) | Each route is one short line (distance, time, climb, % separated); "Details" shows the rest. | Passed|
 | 6.6 | Phone: look at the bottom of the map | "Report or suggest" is just its icon (still named for screen readers); the map credit is one line. | Passed|
 | 6.7 | Phone: open the landing page | One column, readable, no sideways scrolling. | |
+
+## Phase 7: more useful routes and collisions
+Collisions were overwhelming (3,687 dots), so at city zoom they now show as 250 m hexagons shaded by count, and as dots when zoomed in. Route details mark which route is better on each line. BIXI stations show live, and planned routes show the nearest BIXI bike and dock.
+
+### Tests (written before the code)
+| # | What I do | Expected | Result |
+| --- | --- | --- | --- |
+| 7.1 | Run the notebook's hexagon cells | 1,705 hexagons holding all 3,687 collisions; busiest has 27; file under 5 MB. | |
+| 7.2a | Turn on "Bike collisions" at city zoom | Shaded hexagons with a legend (1, 2–3, 4–6, 7–10, 11+); clicking one shows its count. | |
+| 7.2b | Zoom in to street level | The hexagons change to individual collision dots. | |
+| 7.3 | Plan Oratoire Saint-Joseph → Marché Jean-Talon, open both Details | The better route on each line is marked "(better)"; a tie is not marked. | |
+| 7.4 | Turn on "BIXI stations" | Stations appear; a popup shows bikes, e-bikes and free docks, and when it was updated. | |
+| 7.5 | Plan a route | Results show the nearest BIXI with a bike to A and with a free dock to B, with distances. | |
+| 7.6 | Edge: block the BIXI feed in DevTools, turn the layer on and plan a route | A short "BIXI is not available right now" message; the route still works; no errors. | |
