@@ -4,7 +4,7 @@
 
 ## Overview
 This map helps people who are new to cycling in Montréal, or new to the city, find a more comfortable bike route suited to their needs. You can:
-- **Plan a route** between two addresses and compare up to two routes by time, climbing, share separated from cars, pavement and collisions (the better one is marked on each line).
+- **Plan a route** between two addresses and compare up to two routes by time, climbing, share separated from cars, pavement and collisions (the better one is marked on each line). The collisions along the route show as dots, and one button opens it in Google Maps for directions.
 - **Click any lane** to see how comfortable it is (separated, painted or shared), whether it stays open in winter, and its slope.
 - **See where bike collisions happen** (2017–2021), as hexagons across the city and as dots when you zoom in.
 - **Find repair stations, rough pavement and live BIXI stations.**
@@ -19,14 +19,14 @@ Built with Leaflet (JavaScript) and a Python notebook that cleans and joins the 
 - AI disclosures: [A3](#a3-ai-disclosure-process) · [A4](#a4-ai-disclosure-process)
 - [A3 feature: pavement](#a3-feature-pavement-condition-index) · [Part 3: findings and one fix](#part-3-what-i-found-and-one-fix) · [What my map remembers](#what-my-map-remembers)
 - [A4 feature: routes scored with my data](#a4-feature-routes-scored-with-my-data) · [how the code works](#a4-feature-how-the-code-works)
-- [Heuristic review](#heuristic-review-what-i-changed-and-why): [0 landing page](#phase-0-landing-page) · [1 comfort levels](#phase-1-comfort-levels-and-a-year-round-filter) · [2 small fixes](#phase-2-small-fixes) · [3 less clutter](#phase-3-less-clutter-on-the-map) · [4 collisions](#phase-4-bike-collisions) · [5 slope](#phase-5-slope) · [6 phone layout](#phase-6-phone-layout) · [7 routes, collisions, BIXI](#phase-7-more-useful-routes-and-collisions)
+- [Heuristic review](#heuristic-review-what-i-changed-and-why): [0 landing page](#phase-0-landing-page) · [1 comfort levels](#phase-1-comfort-levels-and-a-year-round-filter) · [2 small fixes](#phase-2-small-fixes) · [3 less clutter](#phase-3-less-clutter-on-the-map) · [4 collisions](#phase-4-bike-collisions) · [5 slope](#phase-5-slope) · [6 phone layout](#phase-6-phone-layout) · [7 routes, collisions, BIXI](#phase-7-more-useful-routes-and-collisions) · [8 focus on the route](#phase-8-focus-on-the-route)
 
 ## The five sentences
 
 1. **Problem:** People who are new to cycling in Montréal, or new to the city, don't know which routes keep them away from cars, stay open in winter or are hilly, which makes planning a comfortable trip difficult.
 2. **Audience:** Cyclists in Montréal who are new to biking or to the city and in search of comfortable bike routes.
-3. **Core action:** Type a start and an end (or use My location), compare up to two routes by time, climbing, share separated from cars, pavement and collisions, and pick one; click any lane to see its comfort level, winter status and slope.
-4. **Boundary:** The map scores routes suggested by an outside router (it cannot create a more protected route), covers the island of Montréal only, and does not give turn-by-turn directions or live conditions; collisions stop at 2021, pavement is from 2024, and slopes on bridges are not measured.
+3. **Core action:** Type a start and an end (or use My location), compare up to two routes by time, climbing, share separated from cars, pavement and collisions, pick one and open it in Google Maps to ride it; click any lane to see its comfort level, winter status and slope.
+4. **Boundary:** The map scores routes suggested by an outside router (it cannot create a more protected route), covers the island of Montréal only, and does not give turn-by-turn directions itself (it hands the route to Google Maps, which may adjust it) or live conditions; collisions stop at 2021, pavement is from 2024, and slopes on bridges are not measured.
 5. **Data:** City of Montréal bike network, pavement survey and collisions (CC BY 4.0); Natural Resources Canada lidar heights (Open Government Licence – Canada); OpenStreetMap repair stations (ODbL); routes and addresses from OpenStreetMap services (OSRM, Nominatim, Photon); Esri basemap. Details are in the data receipts below.
 
 ## A3 data:
@@ -42,15 +42,17 @@ The pavement layer uses ([Indicateurs de condition des chaussées du réseau rou
 - **Repair stations come from OpenStreetMap volunteers**, so some may be missing or out of service.
 - **Reports are not checked** before other readers see them.
 - **BIXI and the address search are outside services.** If they are down, those parts stop working (the rest of the map still works).
+- **Google Maps gives the directions.** The link passes the route's start, end and three points along it, but Google can still pick slightly different streets.
 - **The map takes a few seconds to load** on a slow connection, because it loads all the data at the start.
 
 **What I would do next**
 - **Load faster:** only load collisions and slope when they are needed.
 - **My own router** that prefers separated lanes, instead of only scoring someone else's routes.
+- **Live routing directions** and audio directions to bring users from A to B
 - **Bike shops and co-ops** added to the repair layer.
 - **Check reports** (or let readers confirm them) and remove old ones automatically.
 - **Newer collision data** when the city publishes years after 2021.
-- **Fr button switch to whole site to French
+- **Fr button switch to change whole site to French
 
 ## Problems I ran into
 - **Address suggestions showed nothing in an English browser.** Photon answers in the browser's language, and my island filter only knew the French name. Fixed by always asking for French (`lang=fr`).
@@ -137,16 +139,16 @@ I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and
 
 **What I accepted, changed or rejected:**
 - I accepted scoring routes with my own data, the comfort levels and the year-round filter.
-- I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options. I rejected including icons in route details, and FINISH THIS
-- The AI did no rewite any role files. Every change was a targeted edit I drafted using prompts from course material. Every change was approved and tested by me. I used the AI the to draft tests and fix spelling and grammer. Claude code wrote all the code for the map plus the on-map text. 
+- I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options. I also rejected including icons in route details, labeling collison points with a red boarder and FINISH
+- The AI did no rewite any whole files. Every change was a targeted edit made using prompts from course material. Every change was approved and tested by me. I used the AI to draft tests and fix spelling and grammer. Claude code wrote all the code for the map plus the on-map text. 
 - I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer (the AI suggested moving the AI disclosure to the landing page; I kept it in this README only) 
-- I chose option B for slope (a height grid so every route shows its climb), "Report or suggest" and "cyclists" as wording, and asked for shorter README notes.
+- I chose a height grid so every route shows its climb for slope, "Report or suggest" and "cyclists" as wording, and all the page design and layout features. 
 - For collision dots on top of routes, the AI showed a grey, a red-ringed and a teal option; I rejected the red ring because it looked like the BIXI stations and chose teal shades by severity.
+- 
 
 **How my tests checked it:** I wrote the tests in this README and committed them before each step's code. Testing caught real problems; they are listed in [Problems I ran into](#problems-i-ran-into).
 
-**What stayed mine:** the audience and the question the map answers, the order of the work, every design choice above (including ideas like the wrench icon for repair stations and adding slope and collision data), choosing the data, and running and recording the tests.
-
+**What stayed mine:** the audience and the question the map answers, the order of the work, every design choice and ideas of the webpage. Every dataset, running and recording tests and writing is mine. 
 # A3 feature: Pavement Condition Index
 For A3 I added the Pavement Condition Index so my reader can see the road condition of each potential bike route. 
 It has depth because it displays the pavement condition of specific roads in Montreal. 
@@ -251,7 +253,7 @@ saves the shared points to Firebase.
 | 7 | Edge: DevTools → Network → "Slow 3G", reload, and plan a route straight away | The route shows with "not scored yet", and no error. |Passed:A: 8536, Avenue De Gaspé, Villeray. B: Parc Jarry, 205, Villeray–Saint-Michel–Parc-Extension. Finish |
 
 ### How the router works (roughly)
-Planning a route uses two outside services and then the maps data:
+Planning a route uses two outside services and then the map's data:
 
 1. **Finding the addresses (Nominatim).** The From and To text is sent to Nominatim, OpenStreetMap's address search, limited to the island of Montreal. It returns a point (latitude and longitude) for each address.
 
@@ -279,27 +281,28 @@ After 3 letters and a short pause, the From and To boxes suggest up to 5 places 
 
 ## A4 feature: how the code works
 
-Line numbers are for `site/app.js` and the notebook as of November 29, 2026.
+Line numbers are for `site/app.js` and the notebook as of November 30, 2026 (after Phase 8). The section numbers match the labels in the code (search `== 9.` in app.js).
 
 | Lines | What they do |
 | --- | --- |
-| [site/app.js:1038-1090](site/app.js#L1038-L1090) | Pressing **Plan route**. Finds both ends (My location, a picked suggestion, or an address looked up with Nominatim), waits 1 second between Nominatim requests as its rules ask, gets the routes, then shows them. |
-| [site/app.js:170-224](site/app.js#L170-L224) | `findPlace` turns an address into a point on the island; `findBikeRoute` asks the OSRM bike router for up to two routes (`alternatives=true`), with the street name of each turn (`steps=true`). |
-| [site/app.js:840-1022](site/app.js#L840-L1022) | Address suggestions from Photon under the From and To boxes, with the mouse, touch or keyboard. Planning a route closes the list and cancels any search still on its way ([995-1001](site/app.js#L995-L1001)). |
-| [site/app.js:43-64](site/app.js#L43-L64) | `comfortLevel` sorts a lane into separated from cars, painted lane or shared with traffic from how it is built (`facility_type`), because the city's "protected" field really means protected and open all winter. |
-| [site/app.js:230-305](site/app.js#L230-L305) | The measuring tools. `toMetres` turns longitude and latitude into metres; `distanceToSegment` and `distanceToLine` find how far a point is from a line; `buildLaneIndex` prepares every lane once (its points in metres, a box around it, its comfort level, winter status and pavement); `checkPoints` puts a point every 20 m along a route. |
-| [site/app.js:307-361](site/app.js#L307-L361) | `heightAt` reads the height at a point from the 40 m grid; `routeClimb` adds up the climbing along the route (only rises of 2 m or more count, so small errors in the heights do not add up) and finds the steepest 100 m and where it is. |
-| [site/app.js:363-488](site/app.js#L363-L488) | `streetNamer` finds which street a check point is on from the router's turns; `slopeLevel` turns a slope into words (gentle, moderate, steep, very steep). `scoreRoute`: for each 20 m check point it finds the nearest lane within 15 m, then counts the % separated from cars, % painted, % riding with cars, % open year-round and km on poor pavement (and the street with the most of it). It also counts repair stations within 200 m, bike collisions within 25 m (and the street with the most), and problems reported by cyclists within 50 m. |
-| [site/app.js:490-762](site/app.js#L490-L762) | `showRoutes` scores every route, labels the fastest and the most separated (only when one is really ahead, not on a tie), draws the chosen route dark and the other dashed, and writes one short button per route with a **Details** list that marks the better route on each line "(better)". It starts on the most separated route, and ends with the nearest BIXI bike to A and free dock to B and a safety reminder. |
-| [site/app.js:559-587](site/app.js#L559-L587) | `compareRoutes` writes the one-sentence comparison above the routes (time, % separated, climbing, collisions per km, pavement), leaving out small differences. |
-| [site/app.js:770-789](site/app.js#L770-L789) | On phones, the route form is a panel over the map that folds down to one line after planning, so the route stays visible. |
-| [site/app.js:1132-1153](site/app.js#L1132-L1153) and [1229-1237](site/app.js#L1229-L1237) | Loading the height grid, and giving the route scoring the lanes, repair stations, collisions and heights once the data arrives. If the collisions or heights fail to load, routes are still scored without them. |
-| [site/app.js:1353-1474](site/app.js#L1353-L1474) | Collisions: at city zoom, 250 m hexagons shaded by how many collisions each holds, with a legend; from street level (zoom 15) the individual collisions as small markers that sit above the planned route and can be clicked (only those in view are drawn). One layer box entry switches between them as you zoom. Clicking a hexagon is handled by the map (`insideRing` finds the hexagon under the click), because the lanes' canvas sits on top. |
-| [site/app.js:1156-1186](site/app.js#L1156-L1186) and [1501-1542](site/app.js#L1501-L1542) | BIXI: `loadBixi` reads BIXI's live feed (reused for a minute) and joins each station's location to its bikes and free docks; the BIXI layer draws them, with a message if the feed is down. |
+| [site/app.js:1142-1194](site/app.js#L1142-L1194) (section 13) | Pressing **Plan route**. Finds both ends (My location, a picked suggestion, or an address looked up with Nominatim), waits 1 second between Nominatim requests as its rules ask, gets the routes, then shows them. |
+| [site/app.js:228-282](site/app.js#L228-L282) (section 6) | `findPlace` turns an address into a point on the island; `findBikeRoute` asks the OSRM bike router for up to two routes (`alternatives=true`), with the street name of each turn (`steps=true`). |
+| [site/app.js:941-1123](site/app.js#L941-L1123) (section 12) | Address suggestions from Photon under the From and To boxes, with the mouse, touch or keyboard. Planning a route closes the list and cancels any search still on its way ([1096-1102](site/app.js#L1096-L1102)). |
+| [site/app.js:85-106](site/app.js#L85-L106) (section 4) | `comfortLevel` sorts a lane into separated from cars, painted lane or shared with traffic from how it is built (`facility_type`), because the city's "protected" field really means protected and open all winter. |
+| [site/app.js:291-366](site/app.js#L291-L366) (section 7) | The measuring tools. `toMetres` turns longitude and latitude into metres; `distanceToSegment` and `distanceToLine` find how far a point is from a line; `buildLaneIndex` prepares every lane once (its points in metres, a box around it, its comfort level, winter status and pavement); `checkPoints` puts a point every 20 m along a route. |
+| [site/app.js:371-425](site/app.js#L371-L425) (section 8) | `heightAt` reads the height at a point from the 40 m grid; `routeClimb` adds up the climbing along the route (only rises of 2 m or more count, so small errors in the heights do not add up) and finds the steepest 100 m and where it is. |
+| [site/app.js:430-560](site/app.js#L430-L560) (section 9) | `streetNamer` finds which street a check point is on from the router's turns; `slopeLevel` turns a slope into words (gentle, moderate, steep, very steep). `scoreRoute`: for each 20 m check point it finds the nearest lane within 15 m, then counts the % separated from cars, % painted, % riding with cars, % open year-round and km on poor pavement (and the street with the most of it). It also counts repair stations within 200 m, bike collisions within 25 m (and the street with the most), and problems reported by cyclists within 50 m. |
+| [site/app.js:587-856](site/app.js#L587-L856) (section 10) | `showRoutes` scores every route, labels the fastest, the most separated and the flattest (only when one is really ahead, not on a tie), draws the chosen route dark and the other dashed, and writes one short button per route with a **Details** list that marks the better route on each line "(better)". It starts on the most separated route, and ends with the nearest BIXI bike to A and free dock to B and a safety reminder. |
+| [site/app.js:205-213](site/app.js#L205-L213) and [623-630](site/app.js#L623-L630) (sections 6, 10) | Focus on the route: `setRouteFocus` fades the other layers while a route is shown (the `.route-focus` rule in style.css), and the collisions within 25 m of the chosen route are drawn as dots, even when the collision layer is off. Clear route undoes both. |
+| [site/app.js:565-585](site/app.js#L565-L585) and [787-796](site/app.js#L787-L796) (section 10) | `googleMapsLink` makes the **Navigate in Google Maps** link: cycling directions from A to B through 3 points spread along my route, so Google stays close to it. |
+| [site/app.js:867-886](site/app.js#L867-L886) (section 11) | On phones, the route form is a panel over the map that folds down to one line after planning, so the route stays visible. |
+| [site/app.js:1239-1260](site/app.js#L1239-L1260) and [1343-1352](site/app.js#L1343-L1352) (sections 14, 16a) | Loading the height grid, and giving the route scoring the lanes, repair stations, collisions and heights once the data arrives. If the collisions or heights fail to load, routes are still scored without them. |
+| [site/app.js:1473-1601](site/app.js#L1473-L1601) (sections 16f–16h) | Collisions: at city zoom, 250 m hexagons shaded by how many collisions each holds, with a legend; from street level (zoom 15) the individual collisions as small markers that sit above the planned route and can be clicked (only those in view are drawn). One layer box entry switches between them as you zoom. Clicking a hexagon is handled by the map (`insideRing` finds the hexagon under the click), because the lanes' canvas sits on top. |
+| [site/app.js:1266-1296](site/app.js#L1266-L1296) and [1631-1672](site/app.js#L1631-L1672) (sections 15, 16k) | BIXI: `loadBixi` reads BIXI's live feed (reused for a minute) and joins each station's location to its bikes and free docks; the BIXI layer draws them, with a message if the feed is down. |
 | Notebook sections 6, 7 and 8 (`notebooks/TermProject.ipynb`) | Section 6 keeps the 3,687 bike collisions from 2017–2021 and writes `bike_collisions.geojson`. Section 7 reads Montreal's heights from NRCan's elevation model, adds each lane's slope, and saves the 40 m height grid for route climbing. Section 8 groups the collisions into 250 m hexagons (EPSG:32188) and writes `collision_hexes.geojson`. Each ends with checks. |
 
-**One thing I do not yet fully understand:** [write your own]
-
+**One thing I do not yet fully understand:** I don't understand why the bike lanes canvas catches clicks meant for hexagons. but now I understand, all the bike lanes are drawn on one big transparent layer that sits above the hexagons, so it catches every click, even on empty spots, and doesn't pass it down. I now understand the fix but not hy Leaflet's canvas doesn't pass clicks down to the layers below it
+I don't understand the toMet
 # Heuristic review: what I changed and why
 A review of my map against Nielsen's 10 usability heuristics found that my map's colours did not mean what a cyclist expects: the city's `protected` field (`PROTEGE_4S`) behaves like "protected **and** kept open all winter". 2,561 of the 2,565 "protected" segments are also year-round, while 1,027 dedicated bike paths and 521 multi-use trails (no cars at all, e.g. the Lachine Canal) show as "not identified as protected". I am fixing this and the other findings in phases, each tested and committed on its own.
 
@@ -477,3 +480,15 @@ Collisions were overwhelming (3,687 dots), so at city zoom they now show as 250 
 | 7.4 | Turn on "BIXI stations" | Stations appear; a popup shows bikes, e-bikes and free docks, and when it was updated. |Passed |
 | 7.5 | Plan a route | Results show the nearest BIXI with a bike to A and with a free dock to B, with distances. | Passed|
 | 7.6 | Edge: block the BIXI feed in DevTools, turn the layer on and plan a route | A short "BIXI is not available right now" message; the route still works; no errors. |Passed |
+
+## Phase 8: focus on the route
+The map opened with every lane on, which felt overwhelming, and once a route was planned the other layers competed with it. Now only separated lanes show at the start; while a route is shown the other layers fade, the collisions along it show as dots, and one button opens it in Google Maps for turn-by-turn directions.
+
+### Tests
+| # | What I do | Expected | Result |
+| --- | --- | --- | --- |
+| 8.1 | Open the map | Only "Separated from cars" is ticked in the layer box. | Passed |
+| 8.2 | Plan Atwater Market → 4500 rue Saint-Denis | The lanes fade; Route 2 is shown (its button is bold); teal dots show the 49 collisions along Route 2, with a line explaining them. | Passed |
+| 8.3 | Click Route 1 | Route 1's button turns bold, the dots change to Route 1's 54 collisions, and the Google Maps button says Route 1. | Passed |
+| 8.4 | Press "Navigate Route 2 in Google Maps" | Google Maps opens in a new tab, cycling, from A to B through 3 points on my route. | |
+| 8.5 | Press Clear route | The lanes are back to full colour; the dots and buttons are gone. | Passed |

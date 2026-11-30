@@ -16,6 +16,14 @@
      and every reader sees every point within a second.
 */
 
+/* IN MY PROJECT (Montréal Bike Map): the "Report or suggest" panel at the bottom left of the map.
+   Readers add a point (route or construction issue, something wrong, or an idea) and every reader sees it (shared route: Firebase).
+   Parts of this file:  CHANGE THIS PART (my 3 kinds of point and my Firebase config)
+                        memoryIcon (the triangle / square / circle drawings)
+                        addMemory: the panel, drawing the points, popups, the Firebase connection,
+                        adding and deleting points, and Download.
+   app.js reads window.memory.points to list reports within 50 m of a planned route (section 9). */
+
 // ===== CHANGE THIS PART =====
 const MEMORY = {
   // What a reader can add. Colour plus words, never colour alone.

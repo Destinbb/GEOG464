@@ -23,6 +23,10 @@
         position    where the panel sits (default "topright")
 */
 
+/* IN MY PROJECT: rememberView gives the map its "Reset view" button and reopens it where the reader left it
+   (called at the bottom of map.html). rememberMarks gives the repair stations "Save to My repair stations"
+   and the My repair stations box (called in app.js, section 16e). Both save only in the reader's browser. */
+
 function geog464StorageKey(kind) {
   // Each page folder gets its own key, so two projects on one github.io site do not share memory.
   return "geog464-" + kind + ":" + location.pathname.replace(/[^/]*$/, "");

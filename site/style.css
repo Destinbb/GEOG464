@@ -1,3 +1,19 @@
+/* ==========================================================================
+   style.css: how the map page (map.html) looks. The landing page has its own styles inside index.html.
+   To jump to a part, search (Cmd+F) for its number, e.g. "== 5."
+    1. Colours and the page layout
+    2. Top bar: title, Back to home, the tools row
+    3. The map, the layer box and map symbols (wrench, collision dots, BIXI, route result lines)
+    4. Map legends (pavement, collision hexagons)
+    5. Route form, tap sizes, Locate me, address suggestions, × buttons, A/B pins
+    6. "Loading bike data…" box
+    7. Phones (screens 800 px wide or less): bottom sheet, compact top bar
+    8. Route results: route buttons, Details, phone fold line, Clear route and Swap
+   ========================================================================== */
+
+/* ====================================================================
+   == 1. COLOURS AND THE PAGE LAYOUT
+   ==================================================================== */
 :root {
   --accent: #1f2d5a;
   --page-background: #afbedc;
@@ -22,6 +38,9 @@ body {
   color: var(--text);
 }
 
+/* ====================================================================
+   == 2. TOP BAR: title, Back to home, the tools row
+   ==================================================================== */
 /* Title and tools on top, map fills the rest of the screen */
 .page {
   display: flex;
@@ -101,6 +120,10 @@ h2 {
 a {
   color: var(--accent);
 }
+
+/* ====================================================================
+   == 3. THE MAP, THE LAYER BOX AND MAP SYMBOLS
+   ==================================================================== */
 #map {
   flex: 1;
   min-height: 420px;
@@ -218,12 +241,6 @@ a {
   font-style: italic;
 }
 
-/* The one-sentence comparison of the two routes, above them */
-.route-compare {
-  font-weight: 600;
-  color: var(--text);
-}
-
 /* The nearest BIXI line in the route results */
 .bixi-note {
   font-weight: 600;
@@ -244,6 +261,9 @@ a {
   background: #fe9929;
 }
 
+/* ====================================================================
+   == 4. MAP LEGENDS
+   ==================================================================== */
 /* Map legends (pavement, collision hexagons): a short title, then the swatches side by side, so each is small */
 .legend {
   max-width: 440px;
@@ -267,6 +287,9 @@ a {
   font-size: 14px;
 }
 
+/* ====================================================================
+   == 5. ROUTE FORM, TAP SIZES, LOCATE ME, SUGGESTIONS, × BUTTONS, A/B PINS
+   ==================================================================== */
 /* Route form laid out in one row: Plan a bike route: From [ ] To [ ] [Plan route] */
 #route-form {
   display: flex;
@@ -468,6 +491,9 @@ a {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
+/* ====================================================================
+   == 6. LOADING BOX
+   ==================================================================== */
 /* "Loading bike data…" box in the middle of the map, shown until the data arrives */
 .map-loading {
   position: absolute;
@@ -523,6 +549,9 @@ a {
   vertical-align: middle;
 }
 
+/* ====================================================================
+   == 7. PHONES (800 px wide or less): bottom sheet, compact top bar, smaller controls
+   ==================================================================== */
 @media (max-width: 800px) {
   /* The page is exactly the screen's height, and the map (below) fills what the top bar leaves.
      dvh follows the phone's real visible height as the browser's address bar slides in and out;
@@ -707,6 +736,9 @@ a {
   color: var(--muted);
 }
 
+/* ====================================================================
+   == 8. ROUTE RESULTS: route buttons, Details, phone fold line, Clear route, Swap
+   ==================================================================== */
 /* The route message takes its own line under the form, and takes no space when empty */
 #route-form #route-result {
   flex-basis: 100%;
@@ -772,6 +804,53 @@ a {
 .sheet-handle .sheet-action {
   flex: none;
   color: var(--accent);
+}
+
+/* Focus mode: while a route is shown, the lanes, pavement, steep sections and hexagons fade (app.js setRouteFocus),
+   so the route, its pins and the collision dots along it stand out. Markers (repair stations, BIXI) stay clear. */
+.leaflet-overlay-pane,
+.leaflet-steepPane-pane,
+.leaflet-hexPane-pane {
+  transition: opacity 0.3s;
+}
+.route-focus .leaflet-overlay-pane,
+.route-focus .leaflet-steepPane-pane,
+.route-focus .leaflet-hexPane-pane {
+  opacity: 0.35;
+}
+
+/* "Navigate Route 2 in Google Maps ↗": a dark button-like link next to Clear route */
+.route-google {
+  display: inline-block;
+  margin: 8px 8px 0 0;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #1f2d5a;
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+.route-google:hover,
+.route-google:focus-visible {
+  background: #2c3f7d;
+}
+
+/* The line explaining the teal collision dots along the route */
+.route-collision-note {
+  color: #0f7b7d;
+  font-weight: 600;
+}
+/* The teal dot at the start of that line: the same look as the collision dots on the map */
+.route-collision-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #36a9ab;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
 /* "Clear route" under the route results, and "⇅ Swap" between From and To */

@@ -1,3 +1,36 @@
+/* ==========================================================================
+   app.js: everything on the map page (map.html)
+   To jump to a part, search (Cmd+F) for its number, e.g. "== 9." or "16c."
+
+    1. Map and basemap (Esri tiles, credits)
+    2. Loading message ("Loading bike data…")
+    3. Locate me: the island box and finding the reader
+    4. Comfort levels: separated / painted / shared from facility_type
+    5. Locate me (continued): the button and the blue dot
+    6. Route planner: find the addresses (Nominatim), ask OSRM for bike routes; focus mode
+    7. Route scoring: measuring tools (degrees to metres, distance to a line, check points)
+    8. Route scoring: heights and climbing (the 40 m grid)
+    9. Route scoring: street names and the score of each route
+   10. Showing the routes: buttons, Details, collision dots, Google Maps, BIXI, safety line
+   11. The route form: boxes, phone panel, × buttons, My location
+   12. Address suggestions (Photon) under the From and To boxes
+   13. Swap and the Plan route button (what happens when you press it)
+   14. Helpers: pavement colours, wrench icon, loading files and the height grid
+   15. BIXI live feed
+   16. Load all the data, then build every layer:
+       16a. give the route scoring its data    16h. collisions: hexagons <-> dots switch
+       16b. lane popups                         16i. steep sections
+       16c. bike lane layers                    16j. the layer box list
+       16d. pavement layer                      16k. BIXI layer
+       16e. repair stations                     16l. layer box, year-round filter
+       16f. collision dots                      16m. pavement legend
+       16g. collision hexagons                  16n. status line
+   17. If the data cannot load: the error message
+   ========================================================================== */
+
+// ========================================================================
+// == 1. MAP AND BASEMAP: the Leaflet map, Esri tiles and the credits line
+// ========================================================================
 const map = L.map('map', { preferCanvas: true }).setView([45.515, -73.585], 13);
 map.zoomControl.setPosition('bottomright');
 
@@ -29,6 +62,9 @@ mapCredits.addEventListener('click', function (event) {
 
 const isPhone = window.innerWidth <= 800;
 
+// ========================================================================
+// == 2. LOADING MESSAGE shown until the data arrives
+// ========================================================================
 // ---------- Loading message ----------
 // A box with a spinner in the middle of the map until the bike lanes arrive.
 // The data-loading code further down removes it, whether the data loads or fails.
@@ -36,10 +72,16 @@ const loadingBox = L.DomUtil.create('div', 'map-loading', map.getContainer());
 loadingBox.setAttribute('role', 'status');
 loadingBox.innerHTML = '<span class="spinner" aria-hidden="true"></span>Loading bike data…';
 
+// ========================================================================
+// == 3. LOCATE ME: the island box and finding the reader's position
+// ========================================================================
 // ---------- Locate me ----------
 // A rough box around the island of Montreal, used to keep address results on the island
 const ISLAND = { west: -73.98, south: 45.40, east: -73.47, north: 45.71 };
 
+// ========================================================================
+// == 4. COMFORT LEVELS: separated / painted / shared, from how a lane is built
+// ========================================================================
 // ---------- Comfort levels: how a lane is built, not the city's "protected" flag ----------
 // The city's PROTEGE_4S field really means "protected and kept open all winter", so lanes are grouped
 // by facility_type instead. Every part of the map (layers, route scores) asks comfortLevel().
@@ -62,6 +104,9 @@ function comfortLevel(facilityType) {
   if (PAINTED_TYPES.includes(facilityType)) return 'painted';
   return 'shared';
 }
+// ========================================================================
+// == 5. LOCATE ME (continued): the blue dot and the Locate me button
+// ========================================================================
 const myLocationLayer = L.layerGroup().addTo(map);
 let myLocation = null;
 let myLocationMarker = null;
@@ -146,6 +191,9 @@ locateButton.addEventListener('click', function () {
     });
 });
 
+// ========================================================================
+// == 6. ROUTE PLANNER: find the addresses (Nominatim) and ask OSRM for bike routes
+// ========================================================================
 // ---------- Plan a route from A to B ----------
 // Route line sits in its own pane, above the bike-lane layers, so toggling layers never hides it
 map.createPane('routePane').style.zIndex = 450;
@@ -154,9 +202,19 @@ map.createPane('routePane').style.zIndex = 450;
 map.getPane('routePane').style.pointerEvents = 'none';
 const routeLayer = L.layerGroup().addTo(map);
 
+// Focus mode: while a route is on the map, the lanes, pavement, steep sections and hexagons fade
+// (the .route-focus rule in style.css) so the route stands out. Clear route brings them back.
+function setRouteFocus(on) {
+  map.getContainer().classList.toggle('route-focus', on);
+}
+
+// Makes one collision dot (with its popup). Filled in by section 16f once the collision data has loaded;
+// the route uses it to show the collisions along the chosen route, even when the collision layer is off.
+let makeCollisionMarker = null;
+
 // My data for scoring routes; filled in once the GeoJSON files have loaded
 // collisions and elevation stay null if their files fail
-const routeData = { lanes: [], repairStations: [], collisions: null, elevation: null };
+const routeData = { lanes: [], repairStations: [], collisions: null, collisionFeatures: null, elevation: null };
 
 // Nominatim reads French street words best, so expand common English forms: "Blvd W" -> "boulevard Ouest"
 function tidyAddress(text) {
@@ -227,6 +285,9 @@ function routePin(label) {
   return L.divIcon({ className: 'route-pin', html: label, iconSize: [24, 24] });
 }
 
+// ========================================================================
+// == 7. ROUTE SCORING, part 1: measuring tools (degrees to metres, distances, check points)
+// ========================================================================
 // ---------- Score each route with my own data ----------
 // Longitude/latitude to metres on a flat grid around Montreal (accurate to well under 1% across the city)
 const M_PER_DEG_LAT = 110540;
@@ -304,6 +365,9 @@ function checkPoints(line) {
   return points;
 }
 
+// ========================================================================
+// == 8. ROUTE SCORING, part 2: heights and climbing from the 40 m grid
+// ========================================================================
 // Height (m) at a point given in metres (from toMetres), blended from the 4 nearest cells of the 40 m grid.
 // Returns null outside the grid or where it has no height.
 function heightAt(p) {
@@ -360,6 +424,9 @@ function routeClimb(points) {
   return { climb: climb, steepest: steepest, steepestAt: steepestAt };
 }
 
+// ========================================================================
+// == 9. ROUTE SCORING, part 3: street names, slope words and the score of one route
+// ========================================================================
 // The street a check point is on, from the router's turn-by-turn steps (each step has a street name
 // and a length). Check point i is i × 20 m along my copy of the line; that is turned into a share of the
 // router's own length, since the two measure the line slightly differently. Returns null for unnamed paths.
@@ -440,14 +507,18 @@ function scoreRoute(route) {
   // collisions nowhere near the route; only the rest get the exact distance check.
   let collisions = null;   // stays null when the collision data did not load
   let collisionStreet = null;   // the street with the most of them
+  const collisionIndex = [];    // which collisions (their place in the list) are along the route, to draw them
   if (routeData.collisions) {
     const xs = line.map(function (p) { return p[0]; });
     const ys = line.map(function (p) { return p[1]; });
     const box = { minX: Math.min(...xs) - 25, maxX: Math.max(...xs) + 25, minY: Math.min(...ys) - 25, maxY: Math.max(...ys) + 25 };
-    const near = routeData.collisions.filter(function (p) {
-      return p[0] >= box.minX && p[0] <= box.maxX && p[1] >= box.minY && p[1] <= box.maxY &&
-        distanceToLine(p, line) <= 25;
+    routeData.collisions.forEach(function (p, i) {
+      if (p[0] >= box.minX && p[0] <= box.maxX && p[1] >= box.minY && p[1] <= box.maxY &&
+          distanceToLine(p, line) <= 25) {
+        collisionIndex.push(i);
+      }
     });
+    const near = collisionIndex.map(function (i) { return routeData.collisions[i]; });
     collisions = near.length;
     // Each collision's street: the street of the nearest check point
     collisionStreet = mostCommonStreet(near.map(function (c) {
@@ -476,6 +547,7 @@ function scoreRoute(route) {
     poorPavementKm: onPoorPavement * CHECK_EVERY / 1000,
     poorPavementStreet: mostCommonStreet(poorPavementStreets),   // { name, count } or null
     collisionStreet: collisionStreet,                             // { name, count } or null
+    collisionIndex: collisionIndex,                               // the collisions to draw along the route
     repairStations: repairStations,
     collisions: collisions,
     climb: (function () {         // { climb, steepest, steepestAt, steepestStreet } or null
@@ -485,6 +557,31 @@ function scoreRoute(route) {
     })(),
     problems: problems
   };
+}
+
+// ========================================================================
+// == 10. SHOWING THE ROUTES: buttons, Details, collision dots, Google Maps, BIXI, safety line
+// ========================================================================
+// A Google Maps link for one route, for turn-by-turn directions (cycling). Google picks its own way, so the link
+// also passes 3 points along my route (a quarter, half and three quarters of the way) to keep Google close to it.
+// 3 is the most Google accepts on every phone.
+function googleMapsLink(route) {
+  const c = route.geometry.coordinates;
+  const place = function (k) { return c[k][1].toFixed(5) + ',' + c[k][0].toFixed(5); };   // "lat,lng"
+  const along = [0];   // distance (m) from the start to each coordinate
+  for (let k = 1; k < c.length; k++) {
+    const a = toMetres(c[k - 1][0], c[k - 1][1]);
+    const b = toMetres(c[k][0], c[k][1]);
+    along.push(along[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  const total = along[along.length - 1];
+  const stops = [0.25, 0.5, 0.75].map(function (share) {
+    let k = 0;
+    while (k < c.length - 1 && along[k] < share * total) k++;
+    return place(k);
+  });
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=bicycling' +
+    '&origin=' + place(0) + '&destination=' + place(c.length - 1) + '&waypoints=' + stops.join('%7C');
 }
 
 // Draw every route the router found, scored with my data, and let the reader pick one
@@ -501,6 +598,9 @@ function showRoutes(start, end, routes) {
   const fastest = routes.length > 1 ? uniqueBest(minutes, false) : -1;
   const mostSeparated = routes.length > 1 && scored
     ? uniqueBest(scores.map(function (s) { return Math.round(100 * s.separatedShare); }), true) : -1;
+  // "flattest": the route with the least climbing (when every route has a climb and one is clearly lowest)
+  const flattest = routes.length > 1 && scored && scores.every(function (s) { return s.climb; })
+    ? uniqueBest(scores.map(function (s) { return Math.round(s.climb.climb); }), false) : -1;
 
   function draw(selected) {
     routeLayer.clearLayers();
@@ -520,6 +620,14 @@ function showRoutes(start, end, routes) {
     }).addTo(routeLayer);
     L.marker(start.latlng, { icon: routePin('A'), title: 'Start: ' + start.name }).addTo(routeLayer);
     L.marker(end.latlng, { icon: routePin('B'), title: 'End: ' + end.name }).addTo(routeLayer);
+    // The bike collisions along the chosen route, as dots, even when the collision layer is off:
+    // where to take extra care. They are in routeLayer, so Clear route removes them too.
+    if (scored && makeCollisionMarker && routeData.collisionFeatures) {
+      scores[selected].collisionIndex.forEach(function (i) {
+        makeCollisionMarker(routeData.collisionFeatures[i]).addTo(routeLayer);
+      });
+    }
+    setRouteFocus(true);
     showResult(selected);
   }
 
@@ -538,15 +646,6 @@ function showRoutes(start, end, routes) {
     heading.textContent = 'A: ' + start.name + '. B: ' + end.name + '.';
     routeResult.append(heading);
 
-    // The trade-off in one plain sentence, so the reader does not have to compare two lists
-    const comparison = compareRoutes();
-    if (comparison) {
-      const line = document.createElement('p');
-      line.className = 'route-compare';
-      line.textContent = comparison;
-      routeResult.append(line);
-    }
-
     // Which route is better on each Details line. Compared as shown (rounded), so routes that show the same
     // number tie and neither is marked. Only with two or more scored routes.
     function betterRoute(valueOf, higherIsBetter) {
@@ -556,37 +655,8 @@ function showRoutes(start, end, routes) {
       const best = higherIsBetter ? Math.max(...values) : Math.min(...values);
       return values.filter(function (v) { return v === best; }).length === 1 ? values.indexOf(best) : -1;
     }
-    // "Compared with Route 1, Route 2 takes 3 min longer, is separated from cars for 45% more of the way
-    // and climbs 70 m less." Route 2 here is the more separated one (or simply Route 2 on a tie).
-    // Small differences are left out (under 5 m of climbing, 0.1 km of pavement, 0.3 collisions per km).
-    function compareRoutes() {
-      if (!scored || routes.length !== 2) return '';
-      const a = mostSeparated >= 0 ? mostSeparated : 1;
-      const b = 1 - a;
-      const sa = scores[a];
-      const sb = scores[b];
-      const parts = [];
-      const dt = minutes[a] - minutes[b];
-      parts.push(dt > 0 ? 'takes ' + dt + ' min longer' : dt < 0 ? 'is ' + (-dt) + ' min faster' : 'takes about the same time');
-      const sep = Math.round(100 * sa.separatedShare) - Math.round(100 * sb.separatedShare);
-      if (sep > 0) parts.push('is separated from cars for ' + sep + '% more of the way');
-      if (sa.climb && sb.climb) {
-        const dc = Math.round(sa.climb.climb) - Math.round(sb.climb.climb);
-        if (Math.abs(dc) >= 5) parts.push('climbs ' + Math.abs(dc) + ' m ' + (dc < 0 ? 'less' : 'more'));
-      }
-      if (sa.collisions !== null && sb.collisions !== null) {
-        const da = sa.collisions / (routes[a].distance / 1000) - sb.collisions / (routes[b].distance / 1000);
-        if (Math.abs(da) >= 0.3) parts.push('passes ' + (da < 0 ? 'fewer' : 'more') + ' collisions per km');
-      }
-      const dp = sa.poorPavementKm - sb.poorPavementKm;
-      if (Math.abs(dp) >= 0.1) parts.push('has ' + (dp < 0 ? 'less' : 'more') + ' poor pavement');
-      if (parts.length === 1 && sep === 0) return 'The two routes are very similar for comfort; pick the one you prefer.';
-      const last = parts.pop();
-      return 'Compared with Route ' + (b + 1) + ', Route ' + (a + 1) + ' ' +
-        (parts.length ? parts.join(', ') + ' and ' : '') + last + '.';
-    }
-
     const better = {
+      climb: betterRoute(function (s) { return s.climb ? Math.round(s.climb.climb) : null; }, false),   // less climbing is better
       steepest: betterRoute(function (s) { return s.climb ? Math.round(s.climb.steepest) : null; }, false),
       separated: betterRoute(function (s) { return Math.round(100 * s.separatedShare); }, true),
       withCars: betterRoute(function (s) { return Math.round(100 * s.withCarsShare); }, false),
@@ -602,6 +672,7 @@ function showRoutes(start, end, routes) {
       const labels = [];
       if (i === fastest) labels.push('fastest');
       if (i === mostSeparated) labels.push('most separated');
+      if (i === flattest) labels.push('flattest');
       // The button: one short line with what a reader compares first (distance, time, climb, % separated)
       const summary = ['Route ' + (i + 1) + (labels.length ? ' (' + labels.join(', ') + ')' : ''),
         (route.distance / 1000).toFixed(1) + ' km',
@@ -614,6 +685,7 @@ function showRoutes(start, end, routes) {
       if (scored) {
         const s = scores[i];
         // Where it happens is added to the same line ("on Rue X"), so the list does not get longer
+        if (s.climb) details.push({ text: 'Total climbing: ' + Math.round(s.climb.climb) + ' m', better: better.climb === i });
         if (s.climb) {
           const steepest = Math.round(s.climb.steepest);
           // Where: its street, or (on an unnamed path) how far along the route it is
@@ -671,6 +743,20 @@ function showRoutes(start, end, routes) {
       routeResult.append(option);
     });
 
+    // What the teal dots along the route are (the collision layer may be off, so say it here)
+    if (scored && makeCollisionMarker && scores[selected].collisionIndex.length) {
+      const count = scores[selected].collisionIndex.length;
+      const dots = document.createElement('p');
+      dots.className = 'route-collision-note';
+      // A teal dot like the ones on the map, then the text (the dot is only a picture, so screen readers skip it)
+      const dot = document.createElement('span');
+      dot.className = 'route-collision-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      dots.append(dot, count + ' bike collision' + (count === 1 ? '' : 's') +
+        ' along Route ' + (selected + 1) + ' (2017–2021). Take extra care there; tap a dot for details.');
+      routeResult.append(dots);
+    }
+
     const note = document.createElement('p');
     if (!scored) {
       note.textContent = 'The bike-lane data has not loaded yet, so these routes are not scored. Try again in a moment.';
@@ -702,6 +788,17 @@ function showRoutes(start, end, routes) {
     safety.textContent = 'Routes are suggestions, not a guarantee of safety. Watch the road, follow signals, and check conditions as you ride.';
     routeResult.append(safety);
 
+    // Navigate in Google Maps: my map does not give turn-by-turn directions, so this opens the chosen route
+    // in Google Maps (cycling), in a new tab. Only sent to Google if the reader presses it.
+    const google = document.createElement('a');
+    google.className = 'route-google';
+    google.href = googleMapsLink(routes[selected]);
+    google.target = '_blank';
+    google.rel = 'noopener';
+    google.textContent = 'Navigate Route ' + (selected + 1) + ' in Google Maps ↗';
+    google.setAttribute('aria-label', 'Navigate Route ' + (selected + 1) + ' in Google Maps (opens in a new tab)');
+    routeResult.append(google);
+
     // Clear route: removes the lines, pins and results, but keeps the addresses so the reader can change one
     const clear = document.createElement('button');
     clear.type = 'button';
@@ -709,6 +806,7 @@ function showRoutes(start, end, routes) {
     clear.textContent = 'Clear route';
     clear.addEventListener('click', function () {
       routeLayer.clearLayers();
+      setRouteFocus(false);
       routeResult.textContent = '';
       resetRouteSheet();
       routeFrom.focus();
@@ -761,6 +859,9 @@ function showRoutes(start, end, routes) {
   });
 }
 
+// ========================================================================
+// == 11. THE ROUTE FORM: boxes, phone panel, × buttons, My location
+// ========================================================================
 const routeForm = document.getElementById('route-form');
 const routeFrom = document.getElementById('route-from');
 const routeTo = document.getElementById('route-to');
@@ -800,6 +901,7 @@ document.querySelectorAll('.clear-button').forEach(function (button) {
     input.value = '';
     showButton();
     routeLayer.clearLayers();
+    setRouteFocus(false);
     routeResult.textContent = '';
     resetRouteSheet();
     input.focus();
@@ -837,6 +939,9 @@ function useMyLocation() {
     });
 }
 
+// ========================================================================
+// == 12. ADDRESS SUGGESTIONS (Photon) under the From and To boxes
+// ========================================================================
 // ---------- Address suggestions under the From and To boxes ----------
 // Suggestions come from Photon, an OpenStreetMap search made for search-as-you-type
 // (Nominatim's rules do not allow it). Each suggestion already has its point, so a chosen
@@ -1021,6 +1126,9 @@ function addSuggestions(input, offerMyLocation) {
 addSuggestions(routeFrom, true);
 addSuggestions(routeTo, false);
 
+// ========================================================================
+// == 13. SWAP AND PLAN ROUTE: what happens when the reader presses Plan route
+// ========================================================================
 // ⇅ Swap: From and To change places, together with the suggestions picked in them,
 // so nothing has to be looked up again. The reader then presses Plan route as usual.
 document.getElementById('route-swap').addEventListener('click', function () {
@@ -1089,6 +1197,9 @@ routeForm.addEventListener('submit', function (event) {
     });
 });
 
+// ========================================================================
+// == 14. HELPERS: pavement colours, wrench icon, loading files and the height grid
+// ========================================================================
 const pavementColours = {
   'Excellent': '#ffffd4',
   'Bon': '#fed98e',
@@ -1152,6 +1263,9 @@ function loadElevationGrid() {
   });
 }
 
+// ========================================================================
+// == 15. BIXI LIVE FEED: stations, bikes and free docks (used by the layer and the routes)
+// ========================================================================
 // ---------- BIXI stations (live) ----------
 // BIXI's public feed (GBFS): where each station is, and how many bikes and free docks it has right now.
 // Fetched only when needed (the BIXI layer turned on, or a route planned) and reused for a minute.
@@ -1199,6 +1313,9 @@ function minutesAgo(seconds) {
   return minutes < 1 ? 'just now' : minutes + ' min ago';
 }
 
+// ========================================================================
+// == 16. LOAD ALL THE DATA, THEN BUILD EVERY LAYER (everything below runs once the files arrive)
+// ========================================================================
 Promise.all([
   loadGeoJSON('../data/bike_lanes_clean_english.geojson'),
   loadGeoJSON('../data/bike_lanes_with_pavement.geojson'),
@@ -1226,16 +1343,19 @@ Promise.all([
   .then(function ([data, pavementData, repairData, collisionData, elevationGrid, hexData]) {
     loadingBox.remove();   // the data is here: take the loading message off the map
 
+    // ----- 16a. Give the route scoring its data -----
     // Give the route planner my bike lanes, pavement and repair stations for scoring
     routeData.lanes = buildLaneIndex(data.features, pavementData.features);
     routeData.repairStations = repairData ? repairData.features : [];
     // Each collision's point in metres, worked out once so every route can be checked quickly
     routeData.elevation = elevationGrid;
+    routeData.collisionFeatures = collisionData ? collisionData.features : null;
     routeData.collisions = collisionData ? collisionData.features.map(function (feature) {
       const c = feature.geometry.coordinates;
       return toMetres(c[0], c[1]);
     }) : null;
 
+    // ----- 16b. Lane popups: what you see when you click a lane -----
     const facilityTypeNames = {
       'Bande cyclable': 'Bike lane',
       'Chaussée désignée': 'Designated roadway',
@@ -1278,6 +1398,7 @@ Promise.all([
       });
     }
 
+    // ----- 16c. Bike lane layers (separated, painted, shared) and the year-round filter -----
     // One layer per comfort level. Its filter also hides seasonal lanes while "Year-round routes only" is ticked.
     let yearRoundOnly = false;
     function showsLane(feature, level) {
@@ -1292,12 +1413,13 @@ Promise.all([
         onEachFeature: addLanePopup
       });
     }
-    // Separated and painted lanes show at the start; shared streets are off to keep the map calm
+    // Only separated lanes show at the start, to keep the first view calm; painted and shared are one click away
     const laneLayers = {
       separated: makeLaneLayer('separated').addTo(map),
-      painted: makeLaneLayer('painted').addTo(map),
+      painted: makeLaneLayer('painted'),
       shared: makeLaneLayer('shared')
     };
+    // ----- 16d. Pavement condition layer -----
     const pavementLayer = L.geoJSON(pavementData, {
       style: function (feature) {
         return {
@@ -1316,6 +1438,7 @@ Promise.all([
       }
     });
 
+    // ----- 16e. Repair stations layer (and saving them to My repair stations) -----
     // OpenStreetMap tags use 'yes'/'no'; missing tags mean nobody recorded it
     function yesNo(value) {
       return value === 'yes' ? 'Yes' : value === 'no' ? 'No' : 'not recorded';
@@ -1350,6 +1473,7 @@ Promise.all([
       rememberMarks(map, repairLayer, { idField: '@id', nameField: 'label', title: 'My repair stations' });
     }
 
+    // ----- 16f. Collision dots (street level) -----
     // Bike collisions, 2017–2021 (City of Montréal / SAAQ). Teal dots (a colour no other layer uses), bigger and darker
     // the more serious the collision. Off at the start; the reader turns it on in the layer box.
     const COLLISION_STYLE = {
@@ -1382,17 +1506,23 @@ Promise.all([
       collisionData.features.forEach(function (feature) {
         const c = feature.geometry.coordinates;
         if (!view.contains([c[1], c[0]])) return;
-        const s = COLLISION_STYLE[feature.properties.severity] || COLLISION_STYLE['Property damage only'];
-        const size = s.radius * 2 + 6;   // + the 2 px white border on each side (style.css), so the grey keeps its size
-        const marker = L.marker([c[1], c[0]], {
-          icon: L.divIcon({ className: 'collision-icon', html: '<span style="background:' + s.fillColor + '"></span>', iconSize: [size, size] }),
-          title: 'Bike collision: ' + feature.properties.severity
-        });
-        marker.feature = feature;
-        marker.bindPopup(collisionPopup(feature.properties)).addTo(collisionLayer);
+        makeCollisionMarker(feature).addTo(collisionLayer);
       });
     }
+    // One collision dot with its popup (also used for the dots along a planned route, see section 10)
+    makeCollisionMarker = function (feature) {
+      const c = feature.geometry.coordinates;
+      const s = COLLISION_STYLE[feature.properties.severity] || COLLISION_STYLE['Property damage only'];
+      const size = s.radius * 2 + 6;   // + the 2 px white border on each side (style.css), so the grey keeps its size
+      const marker = L.marker([c[1], c[0]], {
+        icon: L.divIcon({ className: 'collision-icon', html: '<span style="background:' + s.fillColor + '"></span>', iconSize: [size, size] }),
+        title: 'Bike collision: ' + feature.properties.severity
+      });
+      marker.feature = feature;
+      return marker.bindPopup(collisionPopup(feature.properties));
+    };
 
+    // ----- 16g. Collision hexagons (city level) and clicking them -----
     // Collision hexagons (made in the notebook): at city zoom, 250 m hexagons shaded by how many bike collisions
     // each holds, in the same teal as the dots. They sit in their own pane below the lanes so the lanes stay on top.
     const HEX_LEVELS = [   // [at least, colour, legend label], darkest first
@@ -1440,6 +1570,7 @@ Promise.all([
         .openOn(map);
     });
 
+    // ----- 16h. Collisions: switch between hexagons and dots as you zoom, and the hexagon legend -----
     // One "Bike collisions" entry in the layer box: hexagons when zoomed out, the individual dots from street level
     const DOTS_FROM_ZOOM = 15;
     const collisionGroup = L.layerGroup();
@@ -1473,6 +1604,7 @@ Promise.all([
       if (map.hasLayer(collisionGroup)) showCollisionsForZoom();
     });
 
+    // ----- 16i. Steep sections layer (red band) -----
     // Steep sections: lanes whose steepest 100 m is 6% or more, as a wide see-through red band, like a highlighter.
     // It sits in its own pane just below the lanes (Leaflet's lanes are at 400) so each lane's own colour shows on top,
     // and it ignores clicks so clicking still opens the lane's popup with its slope.
@@ -1484,6 +1616,7 @@ Promise.all([
       style: { color: '#d7301f', weight: 12, opacity: 0.45, lineCap: 'round' }
     });
 
+    // ----- 16j. The list of layers in the layer box -----
     const overlays = {
       '<span class="layer-swatch separated"></span>Separated from cars': laneLayers.separated,
       '<span class="layer-swatch painted"></span>Painted lanes': laneLayers.painted,
@@ -1498,6 +1631,7 @@ Promise.all([
       overlays['<span class="layer-swatch collision"></span>Bike collisions (2017–2021)'] = collisionGroup;
     }
 
+    // ----- 16k. BIXI layer -----
     // BIXI stations: drawn when the layer is turned on, from the live feed
     const bixiLayer = L.layerGroup();
     overlays['<span class="layer-swatch bixi">' + BIKE_SVG + '</span>BIXI stations (live)'] = bixiLayer;
@@ -1540,6 +1674,7 @@ Promise.all([
     map.on('overlayadd', function (event) {
       if (event.layer === bixiLayer) drawBixi();
     });
+    // ----- 16l. The layer box itself and the Year-round routes only checkbox -----
     // Collapse the layer list into an icon on phones so it doesn't cover the map
     const layerControl = L.control.layers(null, overlays, { collapsed: isPhone }).addTo(map);
 
@@ -1561,6 +1696,7 @@ Promise.all([
       showStatus();
     });
 
+    // ----- 16m. Pavement legend (only while the pavement layer is on) -----
     // Pavement legend: bottom-left, stacked above Report or suggest (the right side has the layer box and zoom)
     const legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {
@@ -1606,6 +1742,7 @@ Promise.all([
       //#map.fitBounds(bounds.pad(0.05)); 
    // }
 
+    // ----- 16n. Status line (lane counts) -----
     // Status line (Data sources tab): how many segments each comfort layer holds right now
     function showStatus() {
       const status = document.getElementById('status');
@@ -1621,6 +1758,9 @@ Promise.all([
     }
     showStatus();
   })
+  // ======================================================================
+  // == 17. IF THE DATA CANNOT LOAD: an error message on the map
+  // ======================================================================
   .catch(function (err) {
     loadingBox.remove();   // loading failed: the error message below takes its place
     const message = 'The bike-lane data could not be loaded. Check your internet connection and reload the page.';

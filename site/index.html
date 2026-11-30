@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Montréal Bike Map: find more comfortable bike routes</title>
   <meta name="description" content="A map of Montreal's bike network that shows which routes are separated from traffic, open in winter, and on good pavement.">
+  <!-- Landing page. Sections: == 1. styles   == 2. top band   == 3. What you can do   == 4. Reading the map
+       == 5. Try it in 30 seconds   == 6. Ride safely   == 7. Good to know (privacy)   == 8. Data sources -->
+  <!-- == 1. STYLES for this page only (the map page uses style.css) -->
   <style>
     :root {
       --accent: #1f2d5a;
@@ -125,6 +128,7 @@
 <body>
   <a class="skip" href="map.html">Skip to the map</a>
   <main>
+    <!-- == 2. TOP BAND: name, headline, intro, Open the map, preview image -->
     <section class="hero">
       <div>
         <p class="site-name">Montréal Bike Map</p>
@@ -140,25 +144,26 @@
       <img src="img/preview.png" alt="The map of Montreal with its bike lanes drawn in blue, the route planner above it and the map controls around it.">
     </section>
 
+    <!-- == 3. WHAT YOU CAN DO: the five task cards -->
     <h2>What you can do</h2>
     <ul class="tasks">
       <li>
         <span class="icon" aria-hidden="true">🧭</span>
         <h3>Plan and compare routes</h3>
-        <p>See up to two routes side by side: time, climbing, share separated from cars, pavement condition and collisions nearby. <strong>Details</strong> marks which route is better on each point, and the nearest BIXI station and dock availability.</p>
+        <p>See up to two routes side by side: time, climbing, share separated from cars, pavement condition and collisions nearby. <strong>Details</strong> marks which route is better on each point, and the nearest BIXI station and dock availability. The collisions along your route show as dots, and one button opens it in Google Maps for turn-by-turn directions.</p>
         <p class="how">Type a start and an end (or choose <strong>My location</strong>), then press <strong>Plan route</strong>.</p>
       </li>
       <li>
         <span class="icon" aria-hidden="true">🛡️</span>
         <h3>See how comfortable each lane is</h3>
-        <p>Dark blue is separated from cars, light blue is a painted lane, and dashed pink is shared with traffic. Show only routes open in winter, or the steep sections.</p>
+        <p>Dark blue is separated from cars (shown at the start), light blue is a painted lane, and dashed pink is shared with traffic. Show only routes open in winter, or the steep sections.</p>
         <p class="how">Click any line for its comfort level, winter status and slope.</p>
       </li>
       <li>
         <span class="icon" aria-hidden="true">⚠️</span>
         <h3>See where collisions happen</h3>
         <p>Bike collisions from 2017–2021: shaded hexagons show where they concentrate; zoom in to see each one.</p>
-        <p class="how">Turn on <strong>Bike collisions</strong> in the layer menu.</p>
+        <p class="how">Turn on <strong>Bike collisions</strong> in the layer menu, or plan a route to see the ones along it.</p>
       </li>
       <li>
         <span class="icon" aria-hidden="true">🛠️</span>
@@ -174,11 +179,12 @@
       </li>
     </ul>
 
+    <!-- == 4. READING THE MAP: the legend -->
     <h2>Reading the map</h2>
     <div class="panel">
       <ul class="legend">
         <li><span class="swatch separated" aria-hidden="true"></span><span><strong>Thick dark blue</strong>: separated from cars (a curb, barrier or separate path; multi-use trails are shared with people walking)</span></li>
-        <li><span class="swatch painted" aria-hidden="true"></span><span><strong>Light blue</strong>: painted lane, your own lane but only paint between you and cars</span></li>
+        <li><span class="swatch painted" aria-hidden="true"></span><span><strong>Light blue</strong>: painted lane, your own lane but only paint between you and cars (off at the start)</span></li>
         <li><span class="swatch shared" aria-hidden="true"></span><span><strong>Dashed pink</strong>: shared with traffic, no lane of your own (off at the start)</span></li>
         <li><span class="swatch" aria-hidden="true" style="border-color: transparent"></span><span><strong>Year-round routes only</strong> (checkbox in the layer menu): hides routes that close in winter</span></li>
         <li><span class="swatch pavement" aria-hidden="true"></span><span><strong>Yellow to brown</strong>: pavement condition, from good to very poor (2024 city survey)</span></li>
@@ -189,6 +195,7 @@
       </ul>
     </div>
 
+    <!-- == 5. TRY IT IN 30 SECONDS: three steps -->
     <h2>Try it in 30 seconds</h2>
     <div class="panel">
       <ol class="steps">
@@ -199,6 +206,7 @@
       <p style="margin:16px 0 0"><a class="cta" href="map.html">Try it now →</a></p>
     </div>
 
+    <!-- == 6. RIDE SAFELY -->
     <h2 id="ride-safely">Ride safely</h2>
     <div class="panel">
       <p style="margin-top:0">
@@ -211,6 +219,7 @@
       </ul>
     </div>
 
+    <!-- == 7. GOOD TO KNOW: data limits and what is sent where (privacy) -->
     <h2>Good to know</h2>
     <div class="panel fine">
       <p style="margin-top:0">
@@ -222,7 +231,8 @@
         runs on, not always the lane itself. What you type in the route boxes is sent to Photon (suggestions) and
         Nominatim (addresses), and the start and end points to OSRM to plan the route. If you choose
         <strong>My location</strong> as the start, your position is sent to OSRM too; <strong>Locate me</strong> on its own
-        stays in your browser. The map remembers your last view and your saved places on this device.
+        stays in your browser. <strong>Navigate in Google Maps</strong> sends your route's start, end and three points
+        along it to Google, only if you press it. The map remembers your last view and your saved places on this device.
       </p>
       <p style="margin-bottom:0">
         Built for GEOG 464 at Concordia University, Fall 2026.
@@ -230,6 +240,7 @@
       </p>
     </div>
 
+    <!-- == 8. DATA SOURCES: credits and licences -->
     <h2 id="data-sources">Data sources</h2>
     <div class="panel fine">
       <ul class="sources">
