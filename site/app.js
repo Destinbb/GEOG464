@@ -15,6 +15,7 @@
    11. The route form: boxes, phone panel, × buttons, My location
    12. Address suggestions (Photon) under the From and To boxes
    13. Swap and the Plan route button (what happens when you press it)
+   13b. My routes: save a trip and plan it again (this browser only)
    14. Helpers: pavement colours, wrench icon, loading files and the height grid
    15. BIXI live feed
    16. Load all the data, then build every layer:
@@ -755,6 +756,24 @@ function showRoutes(start, end, routes) {
     google.setAttribute('aria-label', 'Navigate Route ' + (selected + 1) + ' in Google Maps (opens in a new tab)');
     routeResult.append(google);
 
+    // ☆ Save route: keeps this trip (its two places) in My routes, in this browser only (§13b)
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'route-save';
+    function showSaved(saved) {
+      save.textContent = saved ? '★ Saved' : '☆ Save route';
+      save.disabled = saved;
+    }
+    showSaved(isRouteSaved(start, end));
+    save.addEventListener('click', function () {
+      if (saveRoute(start, end)) {
+        showSaved(true);
+      } else {
+        save.textContent = 'Could not save (this browser blocks storage)';
+      }
+    });
+    routeResult.append(save);
+
     // Clear route: removes the lines, pins and results, but keeps the addresses so the reader can change one
     const clear = document.createElement('button');
     clear.type = 'button';
@@ -1205,6 +1224,103 @@ routeForm.addEventListener('submit', function (event) {
       submitButton.disabled = false;
     });
 });
+
+// ========================================================================
+// == 13b. MY ROUTES: save a trip, and plan it again with one tap (saved in this browser only)
+// ========================================================================
+// A saved trip is its two places (box text, point and name) and a short name for the list. Tapping it fills
+// From and To and plans the route again, so the scores, collisions and BIXI are always up to date.
+// Saved with remember.js's helpers (localStorage, one list per site folder). Nobody else sees it.
+const MY_ROUTES_KEY = geog464StorageKey('routes');
+const MY_ROUTES_MAX = 10;
+const myRoutesBox = document.getElementById('my-routes');
+
+function loadMyRoutes() {
+  return geog464Load(MY_ROUTES_KEY, []);
+}
+
+// One end of a trip as it is saved. "My location" is saved as the point it was at the time,
+// so the trip can be planned again later without asking for the reader's position.
+function savedEnd(input, place) {
+  const text = input.value.trim();
+  return {
+    text: text.toLowerCase() === MY_LOCATION.toLowerCase() ? 'My location (saved)' : text,
+    lat: Math.round(place.latlng.lat * 1e5) / 1e5,
+    lng: Math.round(place.latlng.lng * 1e5) / 1e5,
+    name: place.name
+  };
+}
+
+// The same trip: both ends within about 20 m of a saved one
+function sameTrip(trip, start, end) {
+  function near(a, b) { return Math.abs(a.lat - b.lat) < 0.0002 && Math.abs(a.lng - b.lng) < 0.0002; }
+  return near(trip.from, start.latlng) && near(trip.to, end.latlng);
+}
+
+function isRouteSaved(start, end) {
+  return loadMyRoutes().some(function (trip) { return sameTrip(trip, start, end); });
+}
+
+// Adds the trip at the top of the list (at most 10; the oldest goes). Returns false if storage is blocked.
+function saveRoute(start, end) {
+  const from = savedEnd(routeFrom, start);
+  const to = savedEnd(routeTo, end);
+  function short(text) { return text.split(',')[0].slice(0, 40); }   // "Parc Jarry, 205 Rue…" → "Parc Jarry"
+  const trip = { label: short(from.text) + ' → ' + short(to.text), from: from, to: to };
+  const trips = loadMyRoutes().filter(function (t) { return !sameTrip(t, start, end); });
+  trips.unshift(trip);
+  const ok = geog464Save(MY_ROUTES_KEY, trips.slice(0, MY_ROUTES_MAX));
+  drawMyRoutes();
+  return ok;
+}
+
+// Fill From and To with a saved trip and plan it (the places already have their points: no lookup needed)
+function planSavedTrip(trip) {
+  [[routeFrom, trip.from], [routeTo, trip.to]].forEach(function (pair) {
+    const input = pair[0];
+    const end = pair[1];
+    input.value = end.text;
+    chosenPlaces[input.id] = { text: end.text, place: { latlng: L.latLng(end.lat, end.lng), name: end.name } };
+    input.dispatchEvent(new Event('input'));   // shows the × button (and does not search: see §12)
+  });
+  myRoutesBox.open = false;
+  routeForm.requestSubmit();
+}
+
+// The My routes list: each trip's name (tap to plan it) and × to delete it. Hidden while it is empty.
+function drawMyRoutes() {
+  const trips = loadMyRoutes();
+  const list = myRoutesBox.querySelector('.my-routes-list');
+  list.textContent = '';
+  myRoutesBox.querySelector('.my-routes-count').textContent = trips.length;
+  myRoutesBox.hidden = trips.length === 0;
+  trips.forEach(function (trip, i) {
+    const li = document.createElement('li');
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'my-route-go';
+    go.textContent = trip.label;   // text, never HTML
+    go.title = 'Plan this route: ' + trip.from.text + ' to ' + trip.to.text;
+    go.addEventListener('click', function () { planSavedTrip(trip); });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'my-route-delete';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Delete saved route ' + trip.label);
+    remove.addEventListener('click', function () {
+      const rest = loadMyRoutes();
+      rest.splice(i, 1);
+      geog464Save(MY_ROUTES_KEY, rest);
+      drawMyRoutes();
+      // If this trip's results are on screen, its Save button can be used again
+      const saveButton = routeResult.querySelector('.route-save');
+      if (saveButton && saveButton.disabled) { saveButton.disabled = false; saveButton.textContent = '☆ Save route'; }
+    });
+    li.append(go, remove);
+    list.append(li);
+  });
+}
+drawMyRoutes();
 
 // ========================================================================
 // == 14. HELPERS: pavement colours, wrench icon, loading files and the height grid

@@ -52,6 +52,11 @@
               <ul id="route-to-list" class="suggestions" role="listbox" aria-label="Suggestions for To" hidden></ul>
             </span>
             <button type="submit">Plan route</button>
+            <!-- My routes: trips saved with "☆ Save route" (in this browser only). Hidden until one is saved; app.js §13b -->
+            <details id="my-routes" class="my-routes" hidden>
+              <summary>My routes (<span class="my-routes-count">0</span>)</summary>
+              <ul class="my-routes-list"></ul>
+            </details>
             <div id="route-result" aria-live="polite"></div>
           </form>
         </div>

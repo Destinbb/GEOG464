@@ -853,6 +853,48 @@ a {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
+/* "☆ Save route" next to Navigate and Clear route */
+.route-save {
+  margin: 8px 8px 0 0;
+  cursor: pointer;
+}
+.route-save:disabled {
+  cursor: default;
+  color: #0f5132;
+}
+
+/* My routes: a folding list of saved trips under Plan route. Each row: the trip's name (plan it) and × (delete) */
+.my-routes {
+  flex-basis: 100%;
+  font-size: 15px;
+}
+.my-routes summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 24px;
+}
+.my-routes-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.my-routes-list li {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.my-route-go {
+  flex: 1;
+  text-align: left;
+  cursor: pointer;
+  min-height: 28px;
+}
+.my-route-delete {
+  min-width: 28px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
 /* "Clear route" under the route results, and "⇅ Swap" between From and To */
 .route-clear {
   margin-top: 8px;
