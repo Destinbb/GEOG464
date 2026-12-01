@@ -765,12 +765,43 @@ function showRoutes(start, end, routes) {
       save.disabled = saved;
     }
     showSaved(isRouteSaved(start, end));
+    // Pressing it swaps the button for a small name box ("Home to school"), filled with a name to start from.
+    // Enter or Save keeps the route under that name; Esc or Cancel puts the button back.
     save.addEventListener('click', function () {
-      if (saveRoute(start, end)) {
-        showSaved(true);
-      } else {
-        save.textContent = 'Could not save (this browser blocks storage)';
+      const box = document.createElement('span');
+      box.className = 'route-save-name';
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.maxLength = 40;
+      name.value = defaultTripName();
+      name.placeholder = 'e.g. Home to school';
+      name.setAttribute('aria-label', 'Name for this route, e.g. Home to school');
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.textContent = 'Save';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.textContent = 'Cancel';
+      function finish(keep) {
+        box.replaceWith(save);
+        if (!keep) { save.focus(); return; }
+        if (saveRoute(start, end, name.value.trim())) {
+          showSaved(true);
+        } else {
+          save.textContent = 'Could not save (this browser blocks storage)';
+        }
       }
+      ok.addEventListener('click', function () { finish(true); });
+      cancel.addEventListener('click', function () { finish(false); });
+      name.addEventListener('keydown', function (event) {
+        // Enter here saves the name; it must not also press Plan route (the box is inside the route form)
+        if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+        if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+      });
+      box.append(name, ok, cancel);
+      save.replaceWith(box);
+      name.focus();
+      name.select();
     });
     routeResult.append(save);
 
@@ -1228,7 +1259,7 @@ routeForm.addEventListener('submit', function (event) {
 // ========================================================================
 // == 13b. MY ROUTES: save a trip, and plan it again with one tap (saved in this browser only)
 // ========================================================================
-// A saved trip is its two places (box text, point and name) and a short name for the list. Tapping it fills
+// A saved trip is its two places (box text, point and name) and the reader's name for it ("Home to school"). Tapping it fills
 // From and To and plans the route again, so the scores, collisions and BIXI are always up to date.
 // Saved with remember.js's helpers (localStorage, one list per site folder). Nobody else sees it.
 const MY_ROUTES_KEY = geog464StorageKey('routes');
@@ -1261,12 +1292,22 @@ function isRouteSaved(start, end) {
   return loadMyRoutes().some(function (trip) { return sameTrip(trip, start, end); });
 }
 
-// Adds the trip at the top of the list (at most 10; the oldest goes). Returns false if storage is blocked.
-function saveRoute(start, end) {
+// The name a trip starts with in the name box: "Atwater Market → 4500 rue Saint-Denis"
+// ("Parc Jarry, 205 Rue…" is shortened to "Parc Jarry")
+function defaultTripName() {
+  function short(input) {
+    const text = input.value.trim();
+    return text.toLowerCase() === MY_LOCATION.toLowerCase() ? 'My location' : text.split(',')[0].slice(0, 30);
+  }
+  return short(routeFrom) + ' → ' + short(routeTo);
+}
+
+// Adds the trip at the top of the list, under the reader's name for it (at most 10; the oldest goes).
+// Returns false if storage is blocked.
+function saveRoute(start, end, name) {
   const from = savedEnd(routeFrom, start);
   const to = savedEnd(routeTo, end);
-  function short(text) { return text.split(',')[0].slice(0, 40); }   // "Parc Jarry, 205 Rue…" → "Parc Jarry"
-  const trip = { label: short(from.text) + ' → ' + short(to.text), from: from, to: to };
+  const trip = { label: name || defaultTripName(), from: from, to: to };
   const trips = loadMyRoutes().filter(function (t) { return !sameTrip(t, start, end); });
   trips.unshift(trip);
   const ok = geog464Save(MY_ROUTES_KEY, trips.slice(0, MY_ROUTES_MAX));
@@ -1287,7 +1328,7 @@ function planSavedTrip(trip) {
   routeForm.requestSubmit();
 }
 
-// The My routes list: each trip's name (tap to plan it) and × to delete it. Hidden while it is empty.
+// The My routes list: each trip's name (tap to plan it) and Remove route to delete it. Hidden while it is empty.
 function drawMyRoutes() {
   const trips = loadMyRoutes();
   const list = myRoutesBox.querySelector('.my-routes-list');
@@ -1305,8 +1346,8 @@ function drawMyRoutes() {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'my-route-delete';
-    remove.textContent = '×';
-    remove.setAttribute('aria-label', 'Delete saved route ' + trip.label);
+    remove.textContent = 'Remove route';
+    remove.setAttribute('aria-label', 'Remove saved route ' + trip.label);
     remove.addEventListener('click', function () {
       const rest = loadMyRoutes();
       rest.splice(i, 1);
