@@ -805,7 +805,8 @@ function showRoutes(start, end, routes) {
     });
     routeResult.append(save);
 
-    // Clear route: removes the lines, pins and results, but keeps the addresses so the reader can change one
+    // Clear route: starts over. Removes the lines, pins, dots and results, and empties From and To
+    // (to change just one address, each box has its own × button)
     const clear = document.createElement('button');
     clear.type = 'button';
     clear.className = 'route-clear';
@@ -814,6 +815,11 @@ function showRoutes(start, end, routes) {
       routeLayer.clearLayers();
       setRouteFocus(false);
       routeResult.textContent = '';
+      [routeFrom, routeTo].forEach(function (input) {
+        input.value = '';
+        delete chosenPlaces[input.id];
+        input.dispatchEvent(new Event('input'));   // hides the box's × button
+      });
       resetRouteSheet();
       routeFrom.focus();
     });
@@ -829,7 +835,7 @@ function showRoutes(start, end, routes) {
       dot.className = 'route-collision-dot';
       dot.setAttribute('aria-hidden', 'true');
       dots.append(dot, count + ' bike collision' + (count === 1 ? '' : 's') +
-        ' along Route ' + (selected + 1) + ' (2017–2021). Take extra care there; tap a dot for details.');
+        ' along Route ' + (selected + 1) + ' (2017–2021). Take extra care at these locations; tap a dot for details.');
       routeResult.append(dots);
     }
 
