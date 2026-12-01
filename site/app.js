@@ -848,7 +848,7 @@ function showRoutes(start, end, routes) {
 
     const caveat = document.createElement('p');
     caveat.textContent = (routes.length === 1 ? 'The router found only one route for this trip. ' : '') +
-      'The router suggests the routes; my map scores them. Pavement is only known where a bike lane matched the city survey.';
+      'The router suggests the routes; the map scores them. Pavement is only known where a bike lane matched the city survey.';
     routeResult.append(caveat);
 
     // Nearest BIXI (filled in below once the live feed answers)
