@@ -743,6 +743,32 @@ function showRoutes(start, end, routes) {
       routeResult.append(option);
     });
 
+    // Right under the route buttons, so they show without scrolling (on phones too):
+    // Navigate in Google Maps: my map does not give turn-by-turn directions, so this opens the chosen route
+    // in Google Maps (cycling), in a new tab. Only sent to Google if the reader presses it.
+    const google = document.createElement('a');
+    google.className = 'route-google';
+    google.href = googleMapsLink(routes[selected]);
+    google.target = '_blank';
+    google.rel = 'noopener';
+    google.textContent = 'Navigate Route ' + (selected + 1) + ' in Google Maps ↗';
+    google.setAttribute('aria-label', 'Navigate Route ' + (selected + 1) + ' in Google Maps (opens in a new tab)');
+    routeResult.append(google);
+
+    // Clear route: removes the lines, pins and results, but keeps the addresses so the reader can change one
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'route-clear';
+    clear.textContent = 'Clear route';
+    clear.addEventListener('click', function () {
+      routeLayer.clearLayers();
+      setRouteFocus(false);
+      routeResult.textContent = '';
+      resetRouteSheet();
+      routeFrom.focus();
+    });
+    routeResult.append(clear);
+
     // What the teal dots along the route are (the collision layer may be off, so say it here)
     if (scored && makeCollisionMarker && scores[selected].collisionIndex.length) {
       const count = scores[selected].collisionIndex.length;
@@ -788,30 +814,6 @@ function showRoutes(start, end, routes) {
     safety.textContent = 'Routes are suggestions, not a guarantee of safety. Watch the road, follow signals, and check conditions as you ride.';
     routeResult.append(safety);
 
-    // Navigate in Google Maps: my map does not give turn-by-turn directions, so this opens the chosen route
-    // in Google Maps (cycling), in a new tab. Only sent to Google if the reader presses it.
-    const google = document.createElement('a');
-    google.className = 'route-google';
-    google.href = googleMapsLink(routes[selected]);
-    google.target = '_blank';
-    google.rel = 'noopener';
-    google.textContent = 'Navigate Route ' + (selected + 1) + ' in Google Maps ↗';
-    google.setAttribute('aria-label', 'Navigate Route ' + (selected + 1) + ' in Google Maps (opens in a new tab)');
-    routeResult.append(google);
-
-    // Clear route: removes the lines, pins and results, but keeps the addresses so the reader can change one
-    const clear = document.createElement('button');
-    clear.type = 'button';
-    clear.className = 'route-clear';
-    clear.textContent = 'Clear route';
-    clear.addEventListener('click', function () {
-      routeLayer.clearLayers();
-      setRouteFocus(false);
-      routeResult.textContent = '';
-      resetRouteSheet();
-      routeFrom.focus();
-    });
-    routeResult.append(clear);
   }
 
   // Nearest BIXI with a bike to the start, and with a free dock to the end (live feed)
