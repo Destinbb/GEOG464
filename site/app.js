@@ -830,10 +830,17 @@ function showRoutes(start, end, routes) {
   loadBixi().then(function () {
     const bike = nearestBixi(start.latlng, function (s) { return s.renting && s.bikes > 0; });
     const dock = nearestBixi(end.latlng, function (s) { return s.returning && s.docks > 0; });
-    bixiText = 'BIXI: ' +
-      (bike ? 'a bike at ' + bike.station.name + ', ' + formatLength(Math.round(bike.distance)) + ' from A (' + bike.station.bikes + ' available)' : 'no bike available nearby') +
-      ' · ' +
-      (dock ? 'a free dock at ' + dock.station.name + ', ' + formatLength(Math.round(dock.distance)) + ' from B (' + dock.station.docks + ' free)' : 'no free dock nearby') + '.';
+    // "Nearest BIXI station to start: Marché Atwater, 89 m away (22 bikes, 5 free docks)."
+    // The start's station is the nearest one with a bike; the end's is the nearest one with a free dock.
+    function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+    function stationText(found, where) {
+      return 'Nearest BIXI station to ' + where + ': ' + found.station.name + ', ' +
+        formatLength(Math.round(found.distance)) + ' away (' + plural(found.station.bikes, 'bike') + ', ' +
+        plural(found.station.docks, 'free dock') + ').';
+    }
+    bixiText =
+      (bike ? stationText(bike, 'start') : 'No BIXI station with bikes near the start.') + ' ' +
+      (dock ? stationText(dock, 'end') : 'No BIXI station with free docks near the end.');
   }).catch(function (err) {
     console.error(err);
     bixiText = 'BIXI is not available right now.';
