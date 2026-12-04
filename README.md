@@ -126,25 +126,25 @@ Changed McGill location to downtown, as prior searches brought you to the West I
 **How my tests checked it:** I wrote tests 1–3 before any code (commit "A3 card and three tests, before any code", October 30), and tests 4–6 before the search-summary code (November 7; that commit was co-authored with Claude Code). Test 3, the edge case, checks that a route with no pavement match stays blue with its normal popup and no PCI score. Tests 4–6 check exact numbers for Verdun (277 / 167 / 69, 41%), Ville-Marie (263 / 226 / 61, 27%) and Pierrefonds-Roxboro (17 / 9 / 0, 0%). The Pierrefonds test checks that the page reports 0 out of 9 surveyed rather than "no data". 
 
 **What stayed mine:**
-I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and the decision that missing data is never shown as a score, test 3's example (Île-des-Sœurs), and checking each result on the map. I also decied to add a locate me feature and A to B route planning. I decided to restructure the page layout to show less information and put the locate me and A to B planning at the top of the site. 
+I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and the decision that missing data is never shown as a score, test 3's example (Île-des-Sœurs), and checking each result on the map. I also decided to add a locate me feature and A to B route planning. I decided to restructure the page layout to show less information and put the locate me and A to B planning at the top of the site. 
 
 
 
 ### A4 AI disclosure (process)
 **Tool:** Claude Code (Claude Opus 5.5), in VS Code, in the blue lane.
 
-**What I asked for:** help to plan and build each step of my A4 feature (routes scored with my own data) and the changes from my heuristic review: a landing page, comfort levels, small usability fixes, less clutter, bike collision and slope data, a phone layout, and later collision hexagons, "better route" marks and live BIXI stations. I asked it to explain where every change went and how to test it, and to confirm with me before each step.
+**What I asked for:** help to plan and build each step of my A4 feature (routes scored with my own data) and the changes from my heuristic review: a landing page, comfort levels, small usability fixes, less clutter, bike collision and slope data, a phone layout, later collision hexagons, "better route" marks and live BIXI stations, and finally focusing the map on a planned route, a Google Maps link for directions and saving routes (My routes). I asked it to explain where every change went and how to test it, and to confirm with me before each step.
 
 **What came back:** a plan for each phase, the code and notebook cells, test cases for my README, and checks it ran itself (counting the data separately in Python, and opening the map in a hidden browser at computer and phone size).
 
 **What I accepted, changed or rejected:**
 - I accepted scoring routes with my own data, the comfort levels and the year-round filter.
-- I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options. I also rejected including icons in route details, labeling collison points with a red boarder and FINISH
-- The AI did no rewite any whole files. Every change was a targeted edit made using prompts from course material. Every change was approved and tested by me. I used the AI to draft tests and fix spelling and grammer. Claude code wrote all the code for the map plus the on-map text. 
+- I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options. I also rejected icons in the route details, a "Start route" button (the map does not give directions itself), a "Prefer" option for choosing routes, and the one-sentence route comparison (I removed it so everything is in Details).
+- The AI did not rewrite any whole files. Every change was a targeted edit made using prompts from course material. Every change was approved and tested by me. I used the AI to draft tests and fix spelling and grammar. Claude code wrote all the code for the map plus the on-map text. 
 - I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer (the AI suggested moving the AI disclosure to the landing page; I kept it in this README only) 
 - I chose a height grid so every route shows its climb for slope, "Report or suggest" and "cyclists" as wording, and all the page design and layout features. 
 - For collision dots on top of routes, the AI showed a grey, a red-ringed and a teal option; I rejected the red ring because it looked like the BIXI stations and chose teal shades by severity.
-- 
+- Phases 8 and 9 (focus on the route, collision dots along the route, the Google Maps link, and My routes with names like "Home to school") and the numbered section labels in the code were also written by the AI. I chose which features to build, asked for "Remove route" instead of ×, and for Clear route to empty the address boxes.
 
 **How my tests checked it:** I wrote the tests in this README and committed them before each step's code. Testing caught real problems; they are listed in [Problems I ran into](#problems-i-ran-into).
 

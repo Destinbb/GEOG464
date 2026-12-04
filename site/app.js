@@ -463,7 +463,7 @@ function slopeLevel(grade) {
   return grade < 3 ? 'gentle' : grade < 6 ? 'moderate' : grade < 10 ? 'steep' : 'very steep';
 }
 
-// What my data says about one route
+// What my data says about a route
 function scoreRoute(route) {
   const line = route.geometry.coordinates.map(function (c) { return toMetres(c[0], c[1]); });
   const points = checkPoints(line);
