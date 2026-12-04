@@ -23,7 +23,7 @@ Built with Leaflet (JavaScript) and a Python notebook that cleans and joins the 
 
 ## The five sentences
 
-1. **Problem:** People who are new to cycling in Montréal, or new to the city, don't know which routes keep them away from cars, stay open in winter or are hilly, which makes planning a comfortable trip difficult.
+1. **Problem:** People who are new to cycling in Montréal, or new to the city, don't know which routes keep them away from cars, stay open in winter or ahave hills, which makes planning a comfortable trip difficult.
 2. **Audience:** Cyclists in Montréal who are new to biking or to the city and in search of comfortable bike routes.
 3. **Core action:** Type a start and an end (or use My location), compare up to two routes by time, climbing, share separated from cars, pavement and collisions, pick one and open it in Google Maps to ride it; click any lane to see its comfort level, winter status and slope.
 4. **Boundary:** The map scores routes suggested by an outside router (it cannot create a more protected route), covers the island of Montréal only, and does not give turn-by-turn directions itself (it hands the route to Google Maps, which may adjust it) or live conditions; collisions stop at 2021, pavement is from 2024, and slopes on bridges are not measured.
@@ -140,8 +140,8 @@ I chose the pavement dataset and the ID_TRC join, the A3 card, the edge case and
 **What I accepted, changed or rejected:**
 - I accepted scoring routes with my own data, the comfort levels and the year-round filter.
 - I rejected the grey and CARTO basemaps: CARTO needed an account and showed a watermark, and I chose Esri World Topographic after comparing six options. I also rejected icons in the route details, a "Start route" button (the map does not give directions itself), a "Prefer" option for choosing routes, and the one-sentence route comparison (I removed it so everything is in Details).
-- The AI did not rewrite any whole files. Every change was a targeted edit made using prompts from course material. Every change was approved and tested by me. I used the AI to draft tests and fix spelling and grammar. Claude code wrote all the code for the map plus the on-map text. 
-- I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer (the AI suggested moving the AI disclosure to the landing page; I kept it in this README only) 
+- The AI did not rewrite any whole files. Every change was a targeted edit made using prompts from course material. Every change was approved and tested by me. I used the AI to draft tests and fix spelling and grammar. Claude code wrote all the code for the map plus the landing page. 
+- I decided to remove the neighbourhood search, because my usability testers preferred address search, and to remove the info tabs and the "Show pavement" button from the map page to keep it clearer 
 - I chose a height grid so every route shows its climb for slope, "Report or suggest" and "cyclists" as wording, and all the page design and layout features. 
 - For collision dots on top of routes, the AI showed a grey, a red-ringed and a teal option; I rejected the red ring because it looked like the BIXI stations and chose teal shades by severity.
 - Phases 8 and 9 (focus on the route, collision dots along the route, the Google Maps link, and My routes with names like "Home to school") and the numbered section labels in the code were also written by the AI. I chose which features to build, asked for "Remove route" instead of ×, and for Clear route to empty the address boxes.
