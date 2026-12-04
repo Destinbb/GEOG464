@@ -1,6 +1,6 @@
 # Montréal Bike Map
 
-[Link to the site](https://destinbb.github.io/GEOG464/site/) (landing page) · [Straight to the map](https://destinbb.github.io/GEOG464/site/map.html)
+[Link to the site](https://destinbb.github.io/GEOG464/site/) (landing page) · [Straight to the map](https://destinbb.github.io/GEOG464/site/map.html) · [Code on GitHub](https://github.com/Destinbb/GEOG464)
 
 ## Overview
 This map helps people who are new to cycling in Montréal, or new to the city, find a more comfortable bike route suited to their needs. You can:
